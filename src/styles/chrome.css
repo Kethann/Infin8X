@@ -387,7 +387,7 @@
   color: color-mix(in srgb, #bcc7d9 90%, #fff); text-wrap: balance; }
 /* caption under "Every pixel matters", © line under "Infinite Experience" (semi-coloured: a soft tint of the footer's blue) */
 .footer__core { margin-top: -4px; }
-.footer__brand .footer__copyright { margin: 0 0 4px; font: 400 .625rem/1.6 var(--font-display); font-feature-settings: normal; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: rgba(159,196,255,.78); }
+.footer__brand .footer__copyright { margin: 0 0 -7px; position: relative; z-index: 1; font: 400 .625rem/1.6 var(--font-display); font-feature-settings: normal; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: rgba(159,196,255,.78); }
 .footer__sym { font-family: Inter, system-ui, sans-serif; font-weight: 400; }   /* Unique's © glyph is blank */
 /* wider screens: side by side. Closing line | brand lockup on one row, then © | tagline on a thin base row.
    Phones keep the centred stack above. */

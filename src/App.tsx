@@ -87,18 +87,26 @@ function useReveals(key: string, reduced: boolean) {
   }, [reduced]);
   useEffect(() => {
     if (reduced || isLowEnd()) return;
+    const proxy = new WeakMap<Element, HTMLElement>();
     const io = new IntersectionObserver((entries) => {
       let n = 0;
       for (const e of entries) {
-        const el = e.target as HTMLElement;
+        // a section name starts clipped to nothing, and an element clipped to nothing can read as "not visible" and never
+        // reveal: its header is watched instead and the name follows it
+        const el = (proxy.get(e.target as HTMLElement) ?? e.target) as HTMLElement;
+        if (el.classList.contains('is-in')) { io.unobserve(e.target); continue; }
         // already scrolled past (deep link, nav jump, fast fling): show it at once, never leave it hidden
         if (!e.isIntersecting && e.boundingClientRect.bottom > 0) continue;
         el.style.setProperty('--rd', `${Math.min(n++, 6) * 70}ms`);
         el.classList.add('is-in');
-        io.unobserve(el);
+        io.unobserve(e.target);
       }
     }, { rootMargin: '0px 0px -9% 0px' });
-    const bind = () => document.querySelectorAll<HTMLElement>('.section [data-reveal]:not(.is-in), .footer [data-reveal]:not(.is-in)').forEach((el) => io.observe(el));
+    const bind = () => document.querySelectorAll<HTMLElement>('.section [data-reveal]:not(.is-in), .footer [data-reveal]:not(.is-in)').forEach((el) => {
+      const head = el.classList.contains('chapter__ghost') ? el.parentElement : null;
+      if (head) proxy.set(head, el);
+      io.observe(head ?? el);
+    });
     bind();
     const mo = new MutationObserver(bind);
     mo.observe(document.getElementById('main') ?? document.body, { childList: true, subtree: true });

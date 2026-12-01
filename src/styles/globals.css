@@ -264,7 +264,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 @media (max-width: 767px) {
   /* phones: the hero is as tall as its content (no empty band under it); the caption gets room to breathe */
   .hero--exact { min-height: max(520px, 100vh); min-height: max(520px, 100svh); padding-bottom: 40px; --hero-artwork-width: min(90vw, 640px);
-    --hero-artwork-top: clamp(100px, calc(50svh - 190px), 280px); }
+    --hero-artwork-top: clamp(104px, calc(50svh - 150px), 320px); }
   .hero__brand { margin-bottom: 18px; }
   .hero--exact .hero__tagline { margin-top: 4px; }
   .hero__summary { margin-top: 16px; }
@@ -272,7 +272,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
   .hero__brand { left: 0; }
   .hero--exact { --hero-axis: 0px; }
   .hero__details { max-width: 440px; }
-  .hero--exact .hero__ctas { gap: 10px; max-width: 360px; margin-inline: auto; }
+  .hero--exact .hero__ctas { gap: 10px; max-width: 360px; margin-inline: auto; margin-top: clamp(26px, 4.4svh, 42px); }   /* side by side, with room above them */
   .hero--exact .hero__ctas .btn { flex: 1 1 0; min-width: 0; min-height: 46px; gap: 8px; padding: 5px 5px 5px 16px; font-size: .875rem; white-space: nowrap; justify-content: space-between; }
   .hero__ctas .btn__chip { width: 34px; height: 34px; }
 }
