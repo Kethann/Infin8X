@@ -45,17 +45,23 @@ function useSmoothScroll(reduced: boolean) {
       if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
       let id: string;
       try { id = decodeURIComponent(url.hash.slice(1)); } catch { return; }
-      const target = document.getElementById(id);
-      if (!target) return;
-      e.preventDefault();
+      e.preventDefault();                                   // never let the browser write #section into the address bar
       cancelAnimationFrame(anchorFrame);
-      anchorFrame = requestAnimationFrame(() => {
+      // the home sections mount one by one: if the target is not there yet, wait for it (up to 8 s) and then glide to it
+      const t0 = performance.now();
+      const go = () => {
+        const target = document.getElementById(id);
+        if (!target) { if (performance.now() - t0 < 8000) anchorFrame = requestAnimationFrame(go); return; }
+        window.dispatchEvent(new Event('infin8x:skip-intro'));
+        anchorFrame = requestAnimationFrame(() => {
         const instant = reduced || id === 'main';
         if (scroll) scroll.scrollTo(target, { offset: -jumpRoom(target), immediate: instant, duration: 1.05 });
         else window.scrollTo({ top: target.getBoundingClientRect().top + scrollY - jumpRoom(target), behavior: instant ? 'auto' : 'smooth' });
-        history.replaceState(null, '', url.hash);
+        // keep the address bar clean: a leftover #section would make the next refresh skip the intro and jump there
         target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true });
-      });
+        });
+      };
+      go();
     };
     document.addEventListener('click', onClick);
     return () => {
@@ -173,7 +179,7 @@ export function App() {
         window.dispatchEvent(new Event('infin8x:skip-intro'));
         raf = requestAnimationFrame(() => {
           if (lenis) lenis.scrollTo(el, { immediate: true, force: true, offset: -jumpRoom(el) }); else el.scrollIntoView();
-          history.replaceState(null, '', hash);
+          history.replaceState(null, '', location.pathname + location.search);
         });
       };
       raf = requestAnimationFrame(tryJump);

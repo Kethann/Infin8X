@@ -447,7 +447,7 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
   // Scroll-driven: nothing here runs on its own. The field's clock (`time`, `travel`) only advances by the distance
   // scrolled, eased so it glides; once everything has settled the render loop stops (no GPU work, no flicker, no heat).
   let progress = 0, prog = 0, vis = 0, visT = 0, dim = 1, dimT = 1;
-  let raf = 0, last = performance.now(), time = opts.reduced ? 12 : 0, clockT = time, travel = opts.reduced ? 3 : 0, lost = false;
+  let raf = 0, last = performance.now(), time = opts.reduced ? 12 : 0, clockT = time, clockS = time, travel = opts.reduced ? 3 : 0, lost = false;
   let hour = hourNow(), hourStamp = performance.now(), lastY = Number.NaN;
   const accent = new THREE.Color('#4D7CFF'), accentT = accent.clone();
   const tmpC = new THREE.Color();
@@ -562,9 +562,13 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
     else if (raw > 0.12) { if (++slow >= 10) { lost = true; opts.onLost?.(); return; } } else slow = Math.max(0, slow - 1);
     const k = 1 - Math.exp(-dt * 5);
     vis += (visT - vis) * k; dim += (dimT - dim) * k;
-    prog += (progress - prog) * k;
+    const k2 = 1 - Math.exp(-dt * 3);                                  // slower follower for momentum
+    prog += (progress - prog) * k2;
     accent.lerp(accentT, k);
-    const step = (clockT - time) * k;                                   // the field's clock only moves with the scroll
+    // the field's clock only moves with the scroll, through two chained followers (momentum): it starts softly and, when the
+    // scroll stops, glides to rest over about a second and a half instead of halting dead
+    clockS += (clockT - clockS) * k2;
+    const step = (clockS - time) * k2;
     time += step; travel += step * 0.7;
     if (now - hourStamp > 20000) { hourStamp = now; hour = hourNow(); }
     canvas.style.opacity = vis.toFixed(3);
@@ -573,7 +577,7 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
       logos.update(step, time, travel, camera.aspect, light.color);
       draw();
     }
-    const settled = near(vis, visT, 0.002) && near(dim, dimT, 0.002) && near(prog, progress, 0.0002) && near(time, clockT, 0.002)
+    const settled = near(vis, visT, 0.002) && near(dim, dimT, 0.002) && near(prog, progress, 0.0002) && near(time, clockT, 0.002) && near(clockS, clockT, 0.002)
       && near(accent.r, accentT.r, 0.003) && near(accent.g, accentT.g, 0.003) && near(accent.b, accentT.b, 0.003);
     if (!settled) raf = requestAnimationFrame(frame);
   };

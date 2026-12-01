@@ -13,16 +13,14 @@ export function Footer() {
       <div className="page">
         <div className="footer__closing">
           <p className="footer__line" data-reveal="words"><Words text={footer.closing} /></p>
+          <p className="footer__core">{brand.coreLine}</p>
         </div>
         <div className="footer__grid">
           <div className="footer__brand">
+            <p className="footer__copyright"><span className="footer__sym">©</span> {new Date().getFullYear()}</p>
             <TransitionLink to="/" className="footer__home" aria-label={`${brand.name} home`}><BrandWordmark /></TransitionLink>
             <p>{brand.reading}</p>
           </div>
-        </div>
-        <div className="footer__base">
-          <p className="footer__copyright">© {new Date().getFullYear()} {brand.name}</p>
-          <p className="footer__core">{brand.coreLine}</p>
         </div>
       </div>
     </footer>
