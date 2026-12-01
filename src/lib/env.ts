@@ -25,6 +25,12 @@ export const isSoftwareGL = () => glInfo().software;
 /** `?gl=force` bypasses the low-end checks (testing 3D in headless browsers). */
 export const forceGL = () => isBrowser && new URLSearchParams(location.search).get('gl') === 'force';
 
+/** A 2G-class connection: the heavy 3D code would arrive after the visitor has given up, so serve the light page. */
+export function isSlowNetwork() {
+  if (!isBrowser) return false;
+  const c = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection;
+  return c?.effectiveType === 'slow-2g' || c?.effectiveType === '2g';
+}
 /**
  * Truly low-end: Data Saver, software-only WebGL (also how Lighthouse runs), or ≤2 cores / ≤2 GB. These get the still
  * site. Phones and tablets typically report 4 GB (browsers cap the hint) even with a strong GPU: those are only
@@ -34,7 +40,7 @@ export function isLowEnd() {
   if (!isBrowser) return true;
   if (forceGL()) return false;
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  if (nav.connection?.saveData) return true;
+  if (nav.connection?.saveData || isSlowNetwork()) return true;
   if ((nav.hardwareConcurrency ?? 8) <= 2) return true;
   if ((nav.deviceMemory ?? 8) <= 2) return true;
   return isSoftwareGL();
@@ -53,7 +59,7 @@ export function canPlayIntro() {
   if (!isBrowser) return false;
   if (forceGL()) return true;
   const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
-  if (nav.connection?.saveData) return false;
+  if (nav.connection?.saveData || isSlowNetwork()) return false;
   return !isSoftwareGL();
 }
 export function hasDebug() {

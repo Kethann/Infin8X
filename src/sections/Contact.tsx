@@ -77,7 +77,7 @@ export function Contact() {
     const err = showError(f);
     return (
       <div className={`field${f === 'idea' || f === 'budget' ? ' field--wide' : ''}${err ? ' is-invalid' : ''}`}>
-        <label htmlFor={`f-${f}`}>{label}{required && <span className="field__req">{contact.required}</span>}</label>
+        <label htmlFor={`f-${f}`}>{label}</label>
         {input({ id: `f-${f}`, name: f, disabled: busy, value: values[f], onChange: set(f), onBlur: leave(f), maxLength: LIMITS[f][1],
           required, 'aria-invalid': err ? true : undefined, 'aria-describedby': err ? `f-${f}-err` : undefined })}
         <i aria-hidden="true" />

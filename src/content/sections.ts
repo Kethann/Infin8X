@@ -24,21 +24,21 @@ export const isTodo = (s: string) => s.startsWith('[PLACEHOLDER') || s.startsWit
 
 export const about = {
   eyebrow: 'About',
-  title: 'Design and code, working together.',
+  title: 'We design it, then we build it.',
   philosophy: [
-    'Understand the goal, the audience and what needs to change.',
-    'Bring the interface, systems and visual identity together.',
-    'Refine the details that make a product easier to use.',
+    'Start with what you’re trying to do, and who it’s for.',
+    'Design and code made side by side, so nothing gets lost.',
+    'Then sweat the small stuff that makes it easy to use.',
   ],
   principleLabels: ['Idea', 'Craft', 'Detail'],
-  body: 'We plan, design and build websites, apps and digital tools, with every decision shaped by your goals and the people using them.',
+  body: 'We plan, design and build websites, apps and digital tools. Every choice comes back to your goals and the people who’ll use the thing.',
   accent: 'red' as Accent,
 };
 
 export const skills = {
   eyebrow: 'Skills',
   title: 'Tools behind the work.',
-  lead: 'Explore our tools and skills across development, AI, automation and data analysis.',
+  lead: 'What we work with, from front-end code to AI, automation and data.',
   statDisciplines: 'Disciplines',
   statTools: 'Tools & capabilities',
   /** factual notes under the numbers, filled from the data */
@@ -46,31 +46,31 @@ export const skills = {
   statToolsNote: (n: number) => `Across ${n} disciplines`,
   indexLabel: 'Explore by discipline',
   previewLabel: 'Skill preview',
-  footer: 'Chosen to suit the project.',
-  footerLink: 'Explore the projects',
+  footer: 'We pick tools per project, not the other way round.',
+  footerLink: 'See the projects',
   accent: 'blue' as Accent,
 };
 
 export const services = {
   eyebrow: 'Services',
-  title: 'What we can build together.',
-  lead: 'From a new website to a custom tool, choose the support your project needs.',
+  title: 'What we can build for you.',
+  lead: 'Anything from a new website to a custom tool. Pick what fits.',
   cta: 'Discuss your project',
   showDetails: 'Show details',
   hideDetails: 'Hide details',
   accent: 'orange' as Accent,
   items: [
-    { name: 'Websites & web apps', cta: 'Plan a website', icon: 'web' as const, accent: 'blue' as Accent, outcome: 'Fast, clear websites that help people find what they need.', points: ['Brand websites', 'Landing pages', 'Web apps', 'Performance & SEO'] },
-    { name: 'Apps & software', cta: 'Scope an app', icon: 'app' as const, accent: 'magenta' as Accent, outcome: 'Custom tools that connect your systems and simplify daily work.', points: ['Custom software', 'Dashboards', 'APIs & backends', 'Cloud deployment'] },
-    { name: 'AI & automation', cta: 'Automate a workflow', icon: 'ai' as const, accent: 'violet' as Accent, outcome: 'Assistants and automated workflows for the tasks that slow you down.', points: ['AI assistants', 'Workflow automation', 'Data pipelines'] },
-    { name: 'Motion & branding', cta: 'Brief a motion project', icon: 'motion' as const, accent: 'red' as Accent, outcome: 'Intro animations and logo reveals that bring your brand to life.', points: ['Intro & logo animations', 'Logo & identity', 'Motion graphics', 'Social assets'] },
+    { name: 'Websites & web apps', cta: 'Plan a website', icon: 'web' as const, accent: 'blue' as Accent, outcome: 'Quick, clear sites where people find what they came for.', points: ['Brand websites', 'Landing pages', 'Web apps', 'Performance & SEO'] },
+    { name: 'Apps & software', cta: 'Scope an app', icon: 'app' as const, accent: 'magenta' as Accent, outcome: 'Custom software that ties your systems together and trims the daily grind.', points: ['Custom software', 'Dashboards', 'APIs & backends', 'Cloud deployment'] },
+    { name: 'AI & automation', cta: 'Automate a workflow', icon: 'ai' as const, accent: 'violet' as Accent, outcome: 'Assistants and automations that take over the repetitive jobs.', points: ['AI assistants', 'Workflow automation', 'Data pipelines'] },
+    { name: 'Motion & branding', cta: 'Brief a motion project', icon: 'motion' as const, accent: 'red' as Accent, outcome: 'Logo reveals, intro animations and motion for your brand.', points: ['Intro & logo animations', 'Logo & identity', 'Motion graphics', 'Social assets'] },
   ],
 };
 
 export const processSteps = {
   eyebrow: 'Process',
   title: 'From idea to launch.',
-  lead: 'Six steps, with working previews and space for your feedback.',
+  lead: 'Six steps. You see working previews along the way and get to push back.',
   deliverableLabel: 'You get',
   timeLabel: 'Typical time',
   dialLabel: 'Process steps',
@@ -82,28 +82,28 @@ export const processSteps = {
   closeLabel: 'Close',
   accent: 'yellow' as Accent,
   steps: [
-    { n: '01', name: 'Discover', text: 'You tell us the goal, who it’s for and what matters most.', deliverable: 'Project brief', time: '[PLACEHOLDER: e.g. 1–2 days]' },
-    { n: '02', name: 'Define', text: 'Together we agree what’s included, the key features and any limits.', deliverable: 'Agreed scope', time: '[PLACEHOLDER]' },
-    { n: '03', name: 'Plan', text: 'We set the look, the technology, the milestones and the budget.', deliverable: 'Project plan', time: '[PLACEHOLDER]' },
-    { n: '04', name: 'Build', text: 'We build in stages and share working previews as we go.', deliverable: 'Working preview', time: '[PLACEHOLDER]' },
-    { n: '05', name: 'Refine', text: 'You review and give feedback; we fine-tune the details.', deliverable: 'Reviewed changes', time: '[PLACEHOLDER]' },
-    { n: '06', name: 'Launch', text: 'We run final checks, go live and hand everything over.', deliverable: 'Launch & handover', time: '[PLACEHOLDER]' },
+    { n: '01', name: 'Discover', text: 'You tell us what you’re after, who it’s for and what matters most.', deliverable: 'Project brief', time: '[PLACEHOLDER: e.g. 1–2 days]' },
+    { n: '02', name: 'Define', text: 'We agree what’s in, what’s out and where the limits are.', deliverable: 'Agreed scope', time: '[PLACEHOLDER]' },
+    { n: '03', name: 'Plan', text: 'We choose the look and the tech, then set milestones and a budget.', deliverable: 'Project plan', time: '[PLACEHOLDER]' },
+    { n: '04', name: 'Build', text: 'We build in stages and show you something working at each one.', deliverable: 'Working preview', time: '[PLACEHOLDER]' },
+    { n: '05', name: 'Refine', text: 'You tell us what to change. We tidy up the details.', deliverable: 'Reviewed changes', time: '[PLACEHOLDER]' },
+    { n: '06', name: 'Launch', text: 'Last checks, then we go live and hand it all over.', deliverable: 'Launch & handover', time: '[PLACEHOLDER]' },
   ],
 };
 
 export const contact = {
   eyebrow: 'Contact',
   title: 'Let’s talk about your project.',
-  lead: 'Tell us what you want to build, who it’s for and when you’d like to start.',
+  lead: 'Tell us what you want to build, who it’s for and roughly when.',
   sending: 'Sending…',
   submit: 'Send message',
-  sent: 'Message received. Thanks for telling us about your project.',
+  sent: 'Got it. Thanks for telling us about your project.',
   accent: 'violet' as Accent,
   ideaLabel: 'Project details',
   ideaPlaceholder: 'What would you like to build or improve?',
   budgetLabel: 'Budget (optional)',
   budgetPlaceholder: 'Your range and currency, if known',
-  error: 'Your message wasn’t sent. Your details are still in this form. Please try again.',
+  error: 'That didn’t go through, but nothing you typed is lost. Please try again.',
   emailFallback: 'Email your message instead',
   socialFallback: 'Contact us on LinkedIn',
   timelines: ['ASAP', '1–2 months', '3+ months', 'Flexible'],
@@ -121,10 +121,10 @@ export const contact = {
 export const work = {
   eyebrow: 'Work',
   title: 'Selected work.',
-  lead: 'A selection of websites and portfolios.',
+  lead: 'A few websites and portfolios we’ve made.',
   empty: 'No projects in this category yet.',
   emptyLink: 'View all projects',
-  galleryHint: 'Pick a project. Step inside.',
+  galleryHint: 'Pick one and have a look around.',
   projectLink: 'View project',
   accent: 'magenta' as Accent,
 };

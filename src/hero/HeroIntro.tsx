@@ -30,7 +30,7 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
     const lite = !canPlayIntro();
     let disposed = false, visible = true, contextLost = false, raf = 0, last = performance.now();
     let backdrop: Awaited<ReturnType<typeof import('./artworkBackdrop').createArtworkBackdrop>> | undefined;
-    let heroScroll=0;
+    let heroScroll=0, frames=0, slowFrames=0;
     let drag: {id:number;x:number;y:number} | null = null;
     setRotationReady(false);
     const copy = root.querySelectorAll('[data-reveal]');
@@ -67,7 +67,10 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
     const tick = (now: number) => {
       raf = 0;
       if (disposed || contextLost || !visible || document.hidden) return;
-      const dt = Math.min((now-last)/1000, 0.05); last = now;
+      const raw = (now-last)/1000, dt = Math.min(raw, 0.05); last = now;
+      // content first: if this device can't keep the intro moving (10 slow frames in the first few seconds), drop to the
+      // soft 2D hero at once instead of letting it stutter
+      if (!reduced && ++frames > 3 && frames < 400 && raw > 0.1 && ++slowFrames >= 10 && !root.classList.contains('is-settled')) { lostContext(); return; }
       backdrop?.render(reduced ? 0 : now, dt);
       if (!reduced) raf = requestAnimationFrame(tick);
     };
@@ -81,14 +84,14 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
       if (reduced) backdrop.render(0, 0);
       else raf = requestAnimationFrame(tick);
     };
-    // Safety nets so the intro can never hang: if the 3D scene is not ready in 6 s, show the finished hero; if the
+    // Safety nets so the intro can never hang: if the 3D scene is not ready in 4 s, show the finished hero; if the
     // timeline is still running 9 s after it started (a stalled tab, a slow device), jump to its end.
     let bootFailed = false;
     const bootGuard = setTimeout(() => {
       if (disposed || backdrop || contextLost) return;
       bootFailed = true; root.classList.remove('hero--artwork', 'hero--atmosphere', 'hero--sculpture'); root.classList.add('hero--lite');
       gsap.set(copy, {clearProps:'opacity,transform'}); finish();
-    }, 6000);
+    }, 4000);
     const playGuard = () => setTimeout(() => { if (!disposed && !root.classList.contains('is-settled')) tlRef.current?.progress(1); }, 9000);
     let playTimer: ReturnType<typeof setTimeout> | undefined;
     if (lite) finish();
@@ -199,6 +202,8 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
       }
       reset();
     };
+    const skipIntro = () => { skipRef.current = true; tlRef.current?.progress(1); };
+    window.addEventListener('infin8x:skip-intro', skipIntro);
     const visibilityChange = () => { if (document.hidden) cancelInteraction(); updatePlayback(); };
     const canvas = glRef.current!;
     const lostContext = () => {
@@ -232,7 +237,7 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
     window.addEventListener('blur',cancelInteraction);
     document.addEventListener('visibilitychange',visibilityChange);
     return () => {
-      disposed = true; clearTimeout(bootGuard); clearTimeout(playTimer); canvas.removeEventListener('webglcontextlost', lostContext); cancelAnimationFrame(raf); ctx.revert(); tlRef.current = null;
+      disposed = true; window.removeEventListener('infin8x:skip-intro', skipIntro); clearTimeout(bootGuard); clearTimeout(playTimer); canvas.removeEventListener('webglcontextlost', lostContext); cancelAnimationFrame(raf); ctx.revert(); tlRef.current = null;
       gsap.killTweensOf(stage); backdrop?.dispose(); ro?.disconnect(); io?.disconnect(); window.removeEventListener('resize', resize); exit.kill();
       stage.removeEventListener('pointerdown',down); stage.removeEventListener('pointermove',dragMove);
       stage.removeEventListener('pointerup',endDrag); stage.removeEventListener('pointercancel',endDrag);
@@ -263,7 +268,6 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
           <a className="btn btn--ghost" href="#projects">{brand.workCta}<span className="btn__chip" aria-hidden="true"><Icon name="down" size={15} /></span></a>
         </div>
       </div>
-      {playing && <button type="button" className="hero__skip" onClick={() => { skipRef.current = true; tlRef.current?.progress(1); }}>Skip intro <span aria-hidden="true">→</span></button>}
     </section>
   );
 }

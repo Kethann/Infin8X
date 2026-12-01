@@ -21,8 +21,8 @@ export function Footer() {
           </div>
         </div>
         <div className="footer__base">
-          <p className="footer__copyright script-copy">© {new Date().getFullYear()} {brand.name}</p>
-          <p className="footer__core script-copy">{brand.coreLine}</p>
+          <p className="footer__copyright">© {new Date().getFullYear()} {brand.name}</p>
+          <p className="footer__core">{brand.coreLine}</p>
         </div>
       </div>
     </footer>

@@ -550,12 +550,16 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
 
   // low: ~30 fps is plenty for slow light and halves the GPU work on phones and tablets
   const minFrame = high ? 0 : 1000 / 30 - 2;
+  let slow = 0, fresh = true;
   const near = (a: number, b: number, e: number) => Math.abs(a - b) < e;
   const frame = (now: number) => {
     raf = 0;
     if (lost || document.hidden) return;
     if (now - last < minFrame) { raf = requestAnimationFrame(frame); return; }
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
+    // content first: a device that cannot keep this up (10 slow frames while scrolling) gets the still CSS background
+    if (fresh) fresh = false;
+    else if (raw > 0.12) { if (++slow >= 10) { lost = true; opts.onLost?.(); return; } } else slow = Math.max(0, slow - 1);
     const k = 1 - Math.exp(-dt * 5);
     vis += (visT - vis) * k; dim += (dimT - dim) * k;
     prog += (progress - prog) * k;
@@ -574,7 +578,7 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
     if (!settled) raf = requestAnimationFrame(frame);
   };
   /** Draw at least once and keep going until every eased value has settled. */
-  const wake = () => { if (raf || lost || document.hidden) return; last = performance.now() - 1000; raf = requestAnimationFrame(frame); };
+  const wake = () => { if (raf || lost || document.hidden) return; last = performance.now() - 1000; fresh = true; raf = requestAnimationFrame(frame); };
 
   resize(); wake();
   const onSize = () => { resize(); wake(); };

@@ -2,10 +2,6 @@
    Chapters below the hero. Loaded with the below-the-fold chunk.
    ===================================================================================================== */
 
-/* the first chapter dissolves out of the hero's floor instead of starting on an edge */
-.about::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 260px; pointer-events: none;
-  background: linear-gradient(#020611, rgba(2,6,17,.6) 45%, transparent); }
-
 /* shared surface: dark glass lit from inside, a 1px rim and a pointer light (no backdrop blur: cheap on phones) */
 .svc, .contact__form, .reel__split {
   position: relative; isolation: isolate; border-radius: 22px;
@@ -819,3 +815,7 @@
 @media (max-width: 799px) { .about__ray::after { display: none; } }
 
 .lowend .about__node { animation: none; }
+
+@supports not (background: color-mix(in srgb, red, blue)) {
+  .skills__stats dd { background: none; color: #fff; }
+}

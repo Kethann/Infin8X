@@ -13,9 +13,6 @@
     radial-gradient(70% 55% at -5% 105%, rgba(255,100,20,.22), transparent 62%),
     radial-gradient(60% 40% at 60% 20%, rgba(40,140,255,.08), transparent 70%),
     linear-gradient(180deg, #010206 0%, #03060d 55%, #070b14 100%); }
-@media (prefers-reduced-motion: reduce) {
-  .footer__spectrum, .section[data-chapter]::after { animation: none; }
-}
 @media (prefers-contrast: more) { .prismflow { display: none; } }
 /* frosted glass between the background and the text: a slight dark tint and a soft blur, strongest through the reading
    column and clearing toward the screen edges so the light field stays visible around the copy */
@@ -270,10 +267,12 @@
 /* ---------- chapter headers ---------- */
 .section[data-chapter] { scroll-margin-top: 32px; isolation: isolate; overflow-x: clip; }
 @media (max-width: 999px) { .section[data-chapter] { scroll-margin-top: 52px; } }
-.section[data-chapter]:not(.about)::after { content: ''; position: absolute; top: 0; left: max(var(--gutter), calc(50% - 620px + var(--gutter))); right: max(var(--gutter), calc(50% - 620px + var(--gutter))); height: 1px; pointer-events: none;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--section-accent) 85%, #fff), transparent) no-repeat, linear-gradient(90deg, transparent, rgba(204,218,240,.12) 20%, rgba(204,218,240,.12) 80%, transparent);
-  background-size: 22% 100%, 100% 100%; animation: divider-flow 7s cubic-bezier(.45,0,.55,1) infinite; }
-@keyframes divider-flow { from { background-position: -30% 0, 0 0; } to { background-position: 130% 0, 0 0; } }
+/* Soft join between sections: no hairline. A wide, feathered haze in the section's own colour straddles the boundary and
+   fades to nothing on all sides (alpha baked into the colours, static: nothing repaints while scrolling). Behind the copy. */
+.section[data-chapter]:not(.about)::after { content: ''; position: absolute; z-index: -1; top: clamp(-96px, -7vw, -56px); left: 0; right: 0; height: clamp(112px, 14vw, 192px); pointer-events: none;
+  background:
+    radial-gradient(48% 44% at 50% 50%, color-mix(in srgb, var(--section-accent) 20%, transparent), transparent 100%),
+    radial-gradient(80% 30% at 50% 50%, rgba(204,218,240,.045), transparent 100%); }
 .chapter { position: relative; max-width: 66rem; margin-bottom: clamp(24px, 3.2vw, 44px); }
 .chapter--center { margin-inline: auto; text-align: center; }
 .chapter__title { position: relative; z-index: 1; max-width: 32ch; font-size: var(--fs-h2); line-height: 1.12; text-wrap: balance; color: #eef2fa; }
@@ -365,12 +364,12 @@
 
 /* ---------- footer: the finale ---------- */
 .footer { position: relative; z-index: 1; padding: clamp(28px, 3.4vw, 44px) 0 calc(18px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
-.footer__spectrum { position: absolute; left: 0; right: 0; top: 0; height: 1px; background-size: 200% 100% !important; animation: line-flow-f 9s linear infinite;
+.footer__spectrum { position: absolute; left: 0; right: 0; top: 0; height: 1px; 
   background: linear-gradient(90deg, transparent, #fff 18%, var(--s-red) 36%, var(--s-orange) 46%, var(--s-yellow) 55%, var(--s-magenta) 64%, var(--s-blue) 74%, var(--s-violet) 84%, transparent);
-  box-shadow: 0 0 22px rgba(160,190,255,.35); opacity: .7; }
+  opacity: .55; }
 @keyframes line-flow-f { from { background-position: 0 0; } to { background-position: -200% 0; } }
-.footer__spectrum::after { content: ''; position: absolute; left: 50%; top: 0; width: min(900px, 90vw); height: 220px; transform: translateX(-50%);
-  background: radial-gradient(50% 100% at 50% 0, rgba(140,170,255,.10), transparent 70%); }
+.footer__spectrum::after { content: ''; position: absolute; left: 50%; top: 0; width: min(900px, 90vw); height: 260px; transform: translateX(-50%);
+  background: radial-gradient(50% 100% at 50% 0, rgba(140,170,255,.13), transparent 72%); }
 /* Everything centred; the closing line holds one line at every width (sized to the screen), actions stay compact. */
 .footer__closing { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 1.6vw, 20px); text-align: center; padding-bottom: clamp(22px, 2.8vw, 34px); border-bottom: 1px solid rgba(204,218,240,.12); }
 .footer__line { font: 400 clamp(1.0625rem, 5.5vw, 3.2rem)/1.1 var(--font-display); letter-spacing: .005em; white-space: nowrap; --section-accent: #9fc4ff; }
@@ -383,7 +382,10 @@
 .footer__brand .brand-wordmark__x { padding-right: 0; }
 .footer__brand p { font: 400 .875rem/1.3 var(--font-accent); font-feature-settings: 'ss03'; color: #aeb9cc; letter-spacing: .04em; }
 .footer__base { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px 24px; padding-top: 16px; border-top: 1px solid rgba(204,218,240,.08); text-align: center; }
-.footer__copyright, .footer__core { font-size: clamp(1.0625rem, 1rem + .3vw, 1.25rem); color: #bcc7d9; text-wrap: balance; }
+/* base line: Biscora (condensed caps, the label face), tracked wide: an editorial caption rather than a common UI font */
+.footer__copyright, .footer__core { font: 400 clamp(.8125rem, .78rem + .2vw, .9375rem)/1.4 var(--font-label); letter-spacing: .24em; text-transform: uppercase;
+  font-variant-numeric: lining-nums; color: color-mix(in srgb, #bcc7d9 88%, #fff); text-wrap: balance; }
+.footer__copyright { color: #d3dcec; }
 /* wider screens: side by side. Closing line | brand lockup on one row, then © | tagline on a thin base row.
    Phones keep the centred stack above. */
 @media (min-width: 768px) {
@@ -422,3 +424,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
 
 /* Skills is its own page: clear the fixed nav */
 .skills-page { min-height: 100vh; padding-top: clamp(64px, 8vw, 96px); }
+
+/* Browsers without color-mix() (older Safari / Android WebView) drop the gradient text backgrounds above while the text
+   colour stays transparent, so the section names and titles would vanish. Give them solid colours there. */
+@supports not (background: color-mix(in srgb, red, blue)) {
+  .chapter__ghost { background: none; color: var(--section-accent, #9fc4ff); }
+  .chapter__title .w > span, .about__core .w > span, .footer__line .w > span { background: none; color: #eef2fa; }
+}

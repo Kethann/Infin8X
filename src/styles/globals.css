@@ -58,7 +58,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .btn:disabled { cursor: wait; opacity: .65; }
 
 /* ---------- hero ---------- */
-.hero { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: #020611; isolation: isolate; }
+.hero { --hero-mask: linear-gradient(180deg, #000 calc(100% - var(--hero-fade)), rgba(0,0,0,.78) calc(100% - var(--hero-fade) * .72), rgba(0,0,0,.42) calc(100% - var(--hero-fade) * .45), rgba(0,0,0,.14) calc(100% - var(--hero-fade) * .22), transparent); --hero-fade: clamp(110px, 24svh, 260px); -webkit-mask-image: var(--hero-mask); mask-image: var(--hero-mask); position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: #020611; isolation: isolate; }
 .hero__space, .hero__code, .hero__gl, .hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero__space { z-index: 0; opacity: 0; display: none; }
 .hero--nogl .hero__space { display: block; }
@@ -89,9 +89,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 /* default mirrors heroRenderer.resize() so the copy never jumps when JS sets the exact value */
 .hero__word { display: inline-block; opacity: 0; will-change: filter, opacity, transform; }
 .hero__ctas { margin-top: clamp(20px, 3.5vh, 36px); display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; opacity: 0; }
-.hero__skip { position: absolute; right: var(--gutter); bottom: 24px; z-index: 6; font-family: var(--font-label); font-size: 1.0rem; letter-spacing: .16em; text-transform: uppercase; color: var(--c-muted);
-  padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); transition: color .3s, background .3s; }
-.hero__skip:hover { color: var(--c-text); background: rgba(255,255,255,.09); }
 .hero__copy { transition: opacity .2s; }
 .hero[style*='--hero-exit'] .hero__copy { opacity: calc(1 - var(--hero-exit) * 1.6); transform: translateY(calc(var(--hero-exit) * -60px)); }
 .hero[style*='--hero-exit'] .hero__gl, .hero[style*='--hero-exit'] .hero__canvas { opacity: var(--hero-atmosphere-opacity, 1); transform: translateY(calc(var(--hero-exit) * -80px)); }
@@ -262,12 +259,12 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .hero__ctas .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .hero--exact.hero--lite .hero__gl { display: none; }
 @media (min-width: 768px) and (orientation: portrait) {
-  .hero--exact { min-height: clamp(640px, 84svh, 960px); }
+  .hero--exact { min-height: max(640px, 100vh); min-height: max(640px, 100svh); --hero-artwork-top: clamp(110px, calc(50svh - 250px), 300px); }
 }
 @media (max-width: 767px) {
   /* phones: the hero is as tall as its content (no empty band under it); the caption gets room to breathe */
-  .hero--exact { min-height: 0; padding-bottom: 40px; --hero-artwork-width: min(90vw, 640px);
-    --hero-artwork-top: clamp(100px, calc(36svh - 100px), 200px); }
+  .hero--exact { min-height: max(520px, 100vh); min-height: max(520px, 100svh); padding-bottom: 40px; --hero-artwork-width: min(90vw, 640px);
+    --hero-artwork-top: clamp(100px, calc(50svh - 190px), 280px); }
   .hero__brand { margin-bottom: 18px; }
   .hero--exact .hero__tagline { margin-top: 4px; }
   .hero__summary { margin-top: 16px; }
@@ -315,3 +312,16 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
   .hero--lite .hero__original { animation: artwork-fade .55s ease-out both; }
 }
 @keyframes artwork-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- touch and Android: softer, steadier ----------
+   Native momentum scrolling stays (no scroll hijacking on touch). Here: no double-tap delay or grey tap flash, no
+   rubber-band/pull-to-refresh glitches that shift the fixed layers, text that Android must not re-inflate, and gentler
+   scroll-linked and entrance movement (shorter travel, longer ease) than on a mouse. */
+html { text-size-adjust: 100%; -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
+a, button, summary, label, select, [role='button'], [role='tab'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.touch .hero[style*='--hero-exit'] .hero__artwork-stage, .touch .hero[style*='--hero-exit'] .hero__details { transform: translateY(calc(var(--hero-exit) * -32px)); }
+.touch :is(.motion .section, .motion .footer) [data-reveal]:not([data-reveal='words']):not([data-reveal='draw']):not(.is-in) { transform: translate3d(0, 12px, 0);
+  transition: opacity .9s var(--ease-out) var(--rd, 0ms), transform 1.2s var(--ease-out) var(--rd, 0ms); }
+.touch :is(.motion .section, .motion .footer) [data-reveal].is-in:not([data-reveal='words']):not([data-reveal='draw']) { transition: opacity .9s var(--ease-out) var(--rd, 0ms), transform 1.2s var(--ease-out) var(--rd, 0ms); }
+/* hover lifts and glides do not apply to a finger: no sticky half-hover after a tap, no jump under it */
+@media (hover: none) { .btn:hover:not(:disabled) { transform: none; } .btn:hover .icon { transform: none; } }

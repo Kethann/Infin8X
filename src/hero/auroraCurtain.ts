@@ -128,26 +128,39 @@ vec3 fan(vec2 q, float L, float t){
            * (1.0 - smoothstep(0.9, 1.0, ab));   // fully consumed trails cannot return
 }
 
-// Drifting dust (the bokeh of the other pages): sparse soft discs, blue and gold, one disc per grid cell so the cost
-// is constant per pixel. Two depths: small and sharp far away, larger and softer nearer.
-vec3 dustLayer(vec2 p, float t, float scale, float seed, float soft){
-  vec2 g = p * scale + vec2(t * 0.05, sin(t * 0.07 + seed) * 0.4) + seed * 13.1;
-  vec2 id = floor(g), f = fract(g) - 0.5;
-  float h = h21(id + seed);
-  if (h < 0.72) return vec3(0.0);                                      // most cells are empty
-  vec2 o = (vec2(h21(id + 3.1 + seed), h21(id + 7.7 + seed)) - 0.5) * 0.5 + 0.08 * vec2(sin(t * 0.3 + h * 40.0), cos(t * 0.23 + h * 30.0));
-  float r = mix(0.06, 0.16, h21(id + 11.3)) * soft;
-  float d = length(f - o);
-  float disc = smoothstep(r, r * 0.35, d) * (0.55 + 0.45 * sin(t * (0.4 + h) + h * 60.0));
-  vec3 col = mix(vec3(0.45, 0.62, 1.0), vec3(1.0, 0.78, 0.46), step(0.86, h));
-  return col * disc;
-}
-vec3 dust(vec2 p, float t){
-  vec3 c = dustLayer(p, t, 9.0, 1.7, 1.0) * 0.16;
-#ifndef AURORA_LITE
-  c += dustLayer(p, t * 0.7, 4.5, 4.3, 1.6) * 0.09;
+// Silk ribbons (reference: smooth flowing blue and violet satin with pale cream rims on a dark ground): a few wide S-curved
+// bands in depth layers. Far ribbons are broad, dim and slow, near ones narrower, brighter and a little faster, so the
+// field slides with parallax. Each band is shaded across its width (deep violet → blue → pale cyan core → cream rim)
+// so it reads as folded cloth, not a flat stripe. Constant cost: a handful of sines per layer, no loops over shapes.
+vec3 silk(vec2 p, float t){
+  const float lean = 0.14;
+  vec2 r = vec2(p.x * cos(lean) - p.y * sin(lean), p.x * sin(lean) + p.y * cos(lean));
+#ifdef AURORA_LITE
+  const int NL = 2;                                               // phones / weaker GPUs: two depths
+#else
+  const int NL = 3;
 #endif
-  return c;
+  vec3 col = vec3(0.0);
+  for (int j = 0; j < NL; j++){
+    float fj = float(j);
+    float depth = fj / float(NL - 1);                             // 0 far … 1 near
+    float ph = r.x * mix(1.5, 2.3, depth) + t * mix(0.07, 0.16, depth) + fj * 2.1;
+    float centre = mix(0.07, 0.15, depth) * sin(ph) * 1.6 + 0.05 * sin(ph * 2.3 + 1.7 + fj + t * 0.12) + 0.02 * sin(t * 0.21 + fj * 1.9) + (fj - 1.0) * 0.22;
+    float wdt = mix(0.3, 0.16, depth);
+    float d = (r.y - centre) / wdt;                               // across the ribbon: -1 … 1 inside
+    float body = 1.0 - smoothstep(0.7, 1.25, abs(d));
+    // shading across the width, lit from above-right: deep violet → blue → pale cyan core → cream rim
+    vec3 violet = vec3(0.24, 0.05, 0.95), blue = vec3(0.07, 0.4, 1.0), core = vec3(0.5, 0.8, 1.0), cream = vec3(0.95, 0.8, 0.82);
+    vec3 sh = mix(violet, blue, smoothstep(-0.9, -0.25, d));
+    sh = mix(sh, core, smoothstep(-0.2, 0.45, d));
+    sh = mix(sh, cream, smoothstep(0.62, 0.98, d) * 0.55);
+    // a soft sheen where the cloth folds
+    sh += vec3(0.4, 0.5, 0.95) * exp(-pow((d - 0.1) * 3.2, 2.0)) * 0.18;
+    col += sh * body * mix(0.5, 1.0, depth);
+  }
+  // warm maroon undertone between the ribbons, as in the reference's dark ground
+  col += vec3(0.025, 0.004, 0.015) * (1.0 - clamp(length(col), 0.0, 1.0));
+  return col;
 }
 
 vec3 scene(vec2 p, float t){
@@ -167,7 +180,9 @@ vec3 scene(vec2 p, float t){
   vec3 sunCol = mix(vec3(0.32, 0.22, 0.85), mix(vec3(1.0, 0.36, 0.5), vec3(0.95, 0.42, 0.72), smoothstep(0.2, 0.8, uSun.y)), uSun.z);
   float glow = exp(-length((p - sunP) * vec2(0.75, 1.5)) * 2.4);
   c += sunCol * glow * mix(0.07, 0.16, uSun.z) * sky * uLevel;
-  c += dust(p, t) * smoothstep(0.2, 0.8, uLevel);
+  // the silk ribbons sit far behind everything: quiet behind the logo and on the floor, a touch calmer once the intro settles
+  float silkQuiet = mix(0.1, 1.0, smoothstep(0.12, 0.8, length(q * vec2(0.5, 1.2)))) * (1.0 - 0.4 * smoothstep(0.45, 1.15, length(p * vec2(0.7, 1.0)))) * mix(0.35, 1.0, smoothstep(uHorizon - 0.12, uHorizon + 0.18, p.y));
+  c += silk(p, t) * silkQuiet * mix(1.0, 0.7, uCalm) * 0.32 * smoothstep(0.0, 0.5, uLevel);
   vec2 sg = p * 90.0, sid = floor(sg);
   float sh = h21(sid), sd = length(fract(sg) - 0.5 - (vec2(h21(sid + 2.3), h21(sid + 5.9)) - 0.5) * 0.6);
   float star = smoothstep(0.09, 0.0, sd) * step(0.982, sh) * (0.45 + 0.55 * sin(t * (1.0 + sh * 3.0) + sh * 80.0));
@@ -201,26 +216,6 @@ vec3 scene(vec2 p, float t){
   // A restrained ignition pulse at the point of absorption.
   c += vec3(0.85, 0.9, 1.0) * exp(-absorptionR * absorptionR * 34.0) * uFlash * 0.5;
   c += vec3(0.55, 0.75, 1.0) * exp(-abs(absorption.y) * 70.0) * exp(-abs(absorption.x) * 1.2) * uFlash * 0.5;
-  // Quiet background particles in two depths. Slow drift and broad, low-contrast
-  // halos replace the orange embers and rushing sparks; the field never flies at the viewer.
-  for (int j = 0; j < 2; j++) {
-    float layer = float(j);
-    float density = mix(28.0, 43.0, layer);
-    vec2 grid = p * density + vec2(t * (0.035 + layer * 0.018), -t * (0.055 + layer * 0.025));
-    vec2 cell = floor(grid), local = fract(grid) - 0.5;
-    float seed = h21(cell + layer * 71.3);
-    vec2 centre = (vec2(h21(cell + 1.7), h21(cell + 8.3)) - 0.5) * 0.55;
-    vec2 delta = local - centre;
-    float size = mix(0.045, 0.09, h21(cell + 12.8));
-    float dotLight = exp(-dot(delta, delta) / (size * size));
-    float halo = exp(-dot(delta, delta) / (size * size * 5.0)) * 0.1;
-    float presence = smoothstep(0.935, 0.98, seed);
-    float breathe = 0.85 + 0.15 * sin(t * 0.3 + seed * 17.0);
-    float quietCentre = mix(0.35, 1.0, smoothstep(0.04, 0.3, length(q * vec2(0.65, 1.5))));
-    vec3 dustColour = mix(vec3(0.38, 0.55, 0.8), vec3(0.72, 0.68, 0.9), seed);
-    c += dustColour * (dotLight + halo) * presence * breathe * quietCentre
-       * mix(0.22, 0.11, layer) * uLevel;
-  }
   // Anamorphic flare through the crossing.
   c += mix(vec3(0.3, 0.6, 1.0), vec3(1.0, 0.45, 0.6), smoothstep(-0.2, 0.2, q.x)) * exp(-abs(glowQ.y) * 150.0) * exp(-abs(glowQ.x) * 1.2)
      * 0.35 * late * (mix(1.0,0.15,uCalm)+idlePulse*0.15);

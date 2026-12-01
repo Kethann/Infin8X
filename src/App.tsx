@@ -170,7 +170,7 @@ export function App() {
       const tryJump = () => {
         const el = document.querySelector<HTMLElement>(hash);
         if (!el) { if (performance.now() - t0 < 8000) raf = requestAnimationFrame(tryJump); return; }
-        document.querySelector<HTMLButtonElement>('.hero__skip')?.click();
+        window.dispatchEvent(new Event('infin8x:skip-intro'));
         raf = requestAnimationFrame(() => {
           if (lenis) lenis.scrollTo(el, { immediate: true, force: true, offset: -jumpRoom(el) }); else el.scrollIntoView();
           history.replaceState(null, '', hash);
