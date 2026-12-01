@@ -10,7 +10,7 @@ import { Icon } from '../components/Icon';
 gsap.registerPlugin(ScrollTrigger);
 
 /** The intro plays at twice its authored pace (all timings above stay relative to each other). */
-const INTRO_SPEED = 2;
+const INTRO_SPEED = 2.5;
 
 export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
   const reduced = useReducedMotion();
@@ -81,13 +81,24 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
       if (reduced) backdrop.render(0, 0);
       else raf = requestAnimationFrame(tick);
     };
+    // Safety nets so the intro can never hang: if the 3D scene is not ready in 6 s, show the finished hero; if the
+    // timeline is still running 9 s after it started (a stalled tab, a slow device), jump to its end.
+    let bootFailed = false;
+    const bootGuard = setTimeout(() => {
+      if (disposed || backdrop || contextLost) return;
+      bootFailed = true; root.classList.remove('hero--artwork', 'hero--atmosphere', 'hero--sculpture'); root.classList.add('hero--lite');
+      gsap.set(copy, {clearProps:'opacity,transform'}); finish();
+    }, 6000);
+    const playGuard = () => setTimeout(() => { if (!disposed && !root.classList.contains('is-settled')) tlRef.current?.progress(1); }, 9000);
+    let playTimer: ReturnType<typeof setTimeout> | undefined;
     if (lite) finish();
     else import('./artworkBackdrop').then(async ({createArtworkBackdrop}) => {
       if (disposed) return;
       await logo.decode().catch(() => {});
       if (disposed) return;
       const scene = await createArtworkBackdrop(glRef.current!, reduced, stage);
-      if (disposed || contextLost) { scene.dispose(); return; }
+      if (disposed || contextLost || bootFailed) { scene.dispose(); return; }
+      clearTimeout(bootGuard);
       backdrop = scene;
       scene.scroll(heroScroll,0);
       setRotationReady(true);
@@ -144,6 +155,7 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
         tl.fromTo(copy,{opacity:0,y:14},{opacity:1,y:0,duration:0.7*S,stagger:0.1*S,ease:'power3.out'},wordmarkStart+0.8*W);
         tlRef.current=tl;
         tl.timeScale(INTRO_SPEED).play(0);
+        playTimer = playGuard();
       });
       if (import.meta.env.DEV) (window as unknown as {__sculpture: unknown}).__sculpture = {scene, timeline:tlRef.current};
       updatePlayback();
@@ -220,7 +232,7 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
     window.addEventListener('blur',cancelInteraction);
     document.addEventListener('visibilitychange',visibilityChange);
     return () => {
-      disposed = true; canvas.removeEventListener('webglcontextlost', lostContext); cancelAnimationFrame(raf); ctx.revert(); tlRef.current = null;
+      disposed = true; clearTimeout(bootGuard); clearTimeout(playTimer); canvas.removeEventListener('webglcontextlost', lostContext); cancelAnimationFrame(raf); ctx.revert(); tlRef.current = null;
       gsap.killTweensOf(stage); backdrop?.dispose(); ro?.disconnect(); io?.disconnect(); window.removeEventListener('resize', resize); exit.kill();
       stage.removeEventListener('pointerdown',down); stage.removeEventListener('pointermove',dragMove);
       stage.removeEventListener('pointerup',endDrag); stage.removeEventListener('pointercancel',endDrag);

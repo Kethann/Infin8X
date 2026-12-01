@@ -12,13 +12,13 @@
  *  - Depth of field + bloom pass: far things small and soft, bright things glow.
  *  - Overlay: small prismatic streak flares, a fine anamorphic flare, a soft beam from the light's side, a coloured
  *    leak, grain, vignette and a reading scrim.
- * Scroll pushes the drift and tilts the camera, the mouse adds parallax, the section accent tints the cool light.
+ * Scroll-driven: the field's clock advances only with the distance scrolled and the loop sleeps when settled.
  * Reduced motion: one still frame, no logos or sparks.
  */
 import * as THREE from 'three';
 import { createFloatingLogos } from './floatingLogos';
 
-export interface LightFieldHandle { setProgress(p: number, velocity: number): void; setVisible(v: number): void; setDim(d: number): void; setAccent(hex: string): void; dispose(): void }
+export interface LightFieldHandle { setProgress(p: number, scrollY: number): void; setVisible(v: number): void; setDim(d: number): void; setAccent(hex: string): void; dispose(): void }
 
 const NEAR_Z = 6, FAR_Z = -46, DEPTH = NEAR_Z - FAR_Z, CAM_Z = 8;
 
@@ -318,7 +318,7 @@ void main(){
 const QUAD_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
 /* ------------------------------------------------------------------ main */
-export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'high' | 'low'; reduced: boolean }): LightFieldHandle {
+export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'high' | 'low'; reduced: boolean; onLost?: () => void }): LightFieldHandle {
   const high = opts.quality === 'high';
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: high, alpha: false, powerPreference: 'high-performance' });
   // low: rendered at 80% of CSS pixels (soft depth of field and bloom hide it) — phones and tablets stay cool
@@ -444,10 +444,11 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
   quad.frustumCulled = false; overlay.add(quad);
 
   // ---- state
-  let progress = 0, prog = 0, velocity = 0, energy = 0, vis = 0, visT = 0, dim = 1, dimT = 1;
-  let raf = 0, last = performance.now(), time = 0, travel = 0, running = true, hourT = 0;
-  let hour = hourNow();
-  const mouse = new THREE.Vector2(), mouseT = new THREE.Vector2();
+  // Scroll-driven: nothing here runs on its own. The field's clock (`time`, `travel`) only advances by the distance
+  // scrolled, eased so it glides; once everything has settled the render loop stops (no GPU work, no flicker, no heat).
+  let progress = 0, prog = 0, vis = 0, visT = 0, dim = 1, dimT = 1;
+  let raf = 0, last = performance.now(), time = opts.reduced ? 12 : 0, clockT = time, travel = opts.reduced ? 3 : 0, lost = false;
+  let hour = hourNow(), hourStamp = performance.now(), lastY = Number.NaN;
   const accent = new THREE.Color('#4D7CFF'), accentT = accent.clone();
   const tmpC = new THREE.Color();
 
@@ -483,13 +484,13 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
     leakMat.uniforms.uRes.value.set(w, h);
     dustMat.uniforms.uAspect.value = camera.aspect;
   };
-  const onMove = (ev: PointerEvent) => { if (ev.pointerType === 'mouse') mouseT.set(ev.clientX / innerWidth * 2 - 1, 1 - ev.clientY / innerHeight * 2); };
 
   // the page's glass (the nav) reflects this light: publish its colour and where it stands, a few times a second
   let lightPublished = -1;
   const publishLight = () => {
-    if (time - lightPublished < 0.5 && lightPublished >= 0) return;
-    lightPublished = time;
+    const real = performance.now() / 1000;
+    if (real - lightPublished < 0.5 && lightPublished >= 0) return;
+    lightPublished = real;
     const c = light.color, m = Math.max(c.r, c.g, c.b, 0.001);
     const root = document.documentElement.style;
     root.setProperty('--scene-light', `${Math.round(c.r / m * 255)} ${Math.round(c.g / m * 255)} ${Math.round(c.b / m * 255)}`);
@@ -506,7 +507,7 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
     const A = camera.aspect;
     leakMat.uniforms.uSun.value.set(light.x * 0.6 * A, 0.58 - (1 - light.elev) * 0.18);
     // spotlight: lower left at the top of the page, sweeping along the bottom, up the right and over the top as you scroll
-    const ang = 3.93 + prog * 3.4 + Math.sin(time * 0.06) * 0.12;
+    const ang = 3.93 + prog * 3.4;
     const lp = leakMat.uniforms.uLeak.value.set(Math.cos(ang) * 0.6 * A, Math.sin(ang) * 0.56);
     leakMat.uniforms.uLeakDir.value.copy(lp).multiplyScalar(-1).normalize();
     // colour: the section's accent warmed by the clock light (accent itself eases between sections)
@@ -520,16 +521,16 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
   }
 
   function draw() {
-    camera.position.set(mouse.x * 0.7, mouse.y * 0.45 + (prog - 0.5) * 0.8, CAM_Z);
-    camera.lookAt(mouse.x * 2.2, mouse.y * 1.2 - (prog - 0.5) * 1.5, -12);
-    camera.rotateZ(-0.06 + Math.sin(time * 0.05) * 0.025 + mouse.x * -0.02);
+    camera.position.set(0, (prog - 0.5) * 0.8, CAM_Z);
+    camera.lookAt(0, -(prog - 0.5) * 1.5, -12);
+    camera.rotateZ(-0.06 + Math.sin(time * 0.05) * 0.025);
     warm.position.set(-8 + 3 * Math.sin(time * 0.13), 2.2, -4 + 4 * Math.sin(time * 0.09));
     cool.position.set(7 + 3 * Math.cos(time * 0.11), 3, -12 + 5 * Math.cos(time * 0.07));
     cool.color.copy(accent).lerp(tmpC.set(0x2fa8ff), 0.6);
     sparkMat.uniforms.uTime.value = time; sparkMat.uniforms.uTravel.value = travel;
     dustMat.uniforms.uTime.value = time; dustMat.uniforms.uTravel.value = travel;
     const u = leakMat.uniforms;
-    u.uT.value = time; u.uE.value = energy; u.uDim.value = dim; u.uAccent.value.copy(accent);
+    u.uT.value = time; u.uE.value = 0; u.uDim.value = dim; u.uAccent.value.copy(accent);
     renderer.setRenderTarget(rt); renderer.clear();
     renderer.render(scene, camera);
     // bloom: bright pass to quarter res, then the gaussian twice (H, V, H, V) with contiguous taps: halos come out round
@@ -547,57 +548,55 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
     renderer.render(overlay, oCam);
   }
 
-  // low: ~30 fps is plenty for slow drifting light and halves the GPU work on phones and tablets
+  // low: ~30 fps is plenty for slow light and halves the GPU work on phones and tablets
   const minFrame = high ? 0 : 1000 / 30 - 2;
+  const near = (a: number, b: number, e: number) => Math.abs(a - b) < e;
   const frame = (now: number) => {
-    raf = requestAnimationFrame(frame);
-    if (now - last < minFrame) return;
+    raf = 0;
+    if (lost || document.hidden) return;
+    if (now - last < minFrame) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    vis += (visT - vis) * (1 - Math.exp(-dt * 3)); dim += (dimT - dim) * (1 - Math.exp(-dt * 3));
+    const k = 1 - Math.exp(-dt * 5);
+    vis += (visT - vis) * k; dim += (dimT - dim) * k;
+    prog += (progress - prog) * k;
+    accent.lerp(accentT, k);
+    const step = (clockT - time) * k;                                   // the field's clock only moves with the scroll
+    time += step; travel += step * 0.7;
+    if (now - hourStamp > 20000) { hourStamp = now; hour = hourNow(); }
     canvas.style.opacity = vis.toFixed(3);
-    if (!running || document.hidden || vis < 0.01) return;
-    velocity *= Math.exp(-dt * 2.5);
-    energy += (Math.min(1.2, Math.abs(velocity) * 0.0007) - energy) * (1 - Math.exp(-dt * 4));
-    prog += (progress - prog) * (1 - Math.exp(-dt * 2.5));
-    mouse.lerp(mouseT, 1 - Math.exp(-dt * 1.5));
-    accent.lerp(accentT, 1 - Math.exp(-dt * 2));
-    time += dt;
-    if ((hourT += dt) > 20) { hourT = 0; hour = hourNow(); }           // follow the clock
-    travel += dt * (0.7 + energy * 5);
-    updateLight();
-    logos.update(dt, time, travel, camera.aspect, light.color);
-    draw();
+    if (vis >= 0.01) {
+      updateLight();
+      logos.update(step, time, travel, camera.aspect, light.color);
+      draw();
+    }
+    const settled = near(vis, visT, 0.002) && near(dim, dimT, 0.002) && near(prog, progress, 0.0002) && near(time, clockT, 0.002)
+      && near(accent.r, accentT.r, 0.003) && near(accent.g, accentT.g, 0.003) && near(accent.b, accentT.b, 0.003);
+    if (!settled) raf = requestAnimationFrame(frame);
   };
+  /** Draw at least once and keep going until every eased value has settled. */
+  const wake = () => { if (raf || lost || document.hidden) return; last = performance.now() - 1000; raf = requestAnimationFrame(frame); };
 
-  resize(); addEventListener('resize', resize);
-  addEventListener('pointermove', onMove, { passive: true });
-  const onVis = () => { running = !document.hidden; last = performance.now(); };
+  resize(); wake();
+  const onSize = () => { resize(); wake(); };
+  addEventListener('resize', onSize);
+  const onVis = () => { if (!document.hidden) wake(); };
   document.addEventListener('visibilitychange', onVis);
-
-  if (opts.reduced) {
-    time = 12; travel = 3;
-    let still = 0;
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      vis += (visT - vis) * (1 - Math.exp(-dt * 6)); dim += (dimT - dim) * (1 - Math.exp(-dt * 6));
-      prog += (progress - prog) * (1 - Math.exp(-dt * 10));
-      accent.lerp(accentT, 1 - Math.exp(-dt * 6));
-      canvas.style.opacity = vis.toFixed(3);
-      if (vis > 0.01 && (still++ % 6 === 0)) { updateLight(); draw(); }
-    };
-    raf = requestAnimationFrame(tick);
-  } else raf = requestAnimationFrame(frame);
+  const onLost = (e: Event) => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; opts.onLost?.(); };
+  canvas.addEventListener('webglcontextlost', onLost);
 
   if (import.meta.env.DEV) (window as unknown as { __light: unknown }).__light = { logos, leak: leakMat.uniforms };
   return {
-    setProgress(p, v) { progress = p; velocity = v; },
-    setVisible(v) { visT = v; },
-    setDim(d) { dimT = Math.max(d, 0.45); },
-    setAccent(hex) { try { accentT.set(hex.trim() || '#4D7CFF'); } catch { /* ignore bad colour */ } },
+    setProgress(p, y) {
+      progress = p;
+      if (!opts.reduced && !Number.isNaN(lastY)) clockT += Math.abs(y - lastY) * 0.014;   // ≈ 14 s of field time per 1000 px scrolled
+      lastY = y; wake();
+    },
+    setVisible(v) { visT = v; wake(); },
+    setDim(d) { dimT = Math.max(d, 0.45); wake(); },
+    setAccent(hex) { try { accentT.set(hex.trim() || '#4D7CFF'); wake(); } catch { /* ignore bad colour */ } },
     dispose() {
       cancelAnimationFrame(raf);
-      removeEventListener('resize', resize); removeEventListener('pointermove', onMove);
+      removeEventListener('resize', onSize); canvas.removeEventListener('webglcontextlost', onLost);
       document.removeEventListener('visibilitychange', onVis);
       envTex.dispose(); rt.dispose(); dofMat.dispose(); dofQuad.geometry.dispose(); bloomA.dispose(); bloomB.dispose(); brightMat.dispose(); blurMat.dispose(); passQuad.geometry.dispose();
       sparkGeo.dispose(); sparkMat.dispose(); dustGeo.dispose(); dustMat.dispose(); logos.dispose();

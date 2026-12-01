@@ -18,9 +18,13 @@ export function PrismFlow({ home }: { home: boolean }) {
       if (disposed) return;
       try {
         // phones, tablets and modest machines: the compressed budget (fewer particles and logos, lower resolution, 30 fps)
-        handle = startLightField(canvas, { quality: isConstrained() ? 'low' : 'high', reduced: prefersReducedMotion() });
+        handle = startLightField(canvas, { quality: isConstrained() ? 'low' : 'high', reduced: prefersReducedMotion(),
+          // a lost GPU context shows the still CSS version instead of a frozen or blank canvas
+          onLost: () => { canvas.style.opacity = ''; canvas.classList.add('prismflow--fallback'); } });
       } catch (err) { console.warn('[background] falling back to the still version', err); canvas.classList.add('prismflow--fallback'); return; }
-      const st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => handle?.setProgress(s.progress, s.getVelocity()) });
+      // the background has no clock of its own: it moves only by the distance scrolled (and sleeps otherwise)
+      const st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => handle?.setProgress(s.progress, s.scroll()),
+        onRefresh: (s) => handle?.setProgress(s.progress, s.scroll()) });
       cleanups.push(() => st.kill());
       // the hero is opaque and sits above this fixed layer, so it can be lit as soon as it exists:
       // it shows behind every section after the intro and never behind the intro itself
@@ -41,6 +45,11 @@ export function PrismFlow({ home }: { home: boolean }) {
     });
     // home: load after the intro so it never competes with the hero; inner pages: right away
     if (home) {
+      // fetch and parse the background module while the intro plays (network/CPU idle time), so it starts instantly after
+      const warm = () => { import('../three/lightField').catch(() => {}); };
+      const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      const warmT = idle ? idle(warm, { timeout: 3000 }) : window.setTimeout(warm, 1500);
+      cleanups.push(() => { if (!idle) clearTimeout(warmT); });
       let started = false;
       const go = () => { if (!started) { started = true; start(); } };
       const t = setTimeout(go, 9000); // fallback if the intro never reports done
