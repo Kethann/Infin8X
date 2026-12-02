@@ -2,10 +2,6 @@ import type { CSSProperties } from 'react';
 import { about, accentVar } from '../content/sections';
 import { Chapter } from '../components/Chapter';
 
-/**
- * 01 About. The brand story told as light: a white beam enters on the left, crosses the three principles
- * (idea, craft, detail) and leaves as the spectrum.
- */
 export function About() {
   return (
     <section id="about" className="section about" data-chapter="about" data-chapter-label="About"
@@ -13,21 +9,38 @@ export function About() {
       <div className="page">
         <div className="about__top">
           <Chapter id="about" titleId="about-h" title={about.title} script="title" />
-          <div className="about__statement">
-            <p className="about__body" data-reveal>{about.body}</p>
-          </div>
         </div>
 
-        <ol className="about__beam" data-reveal="draw">
-          <i className="about__ray" aria-hidden="true" />
-          {about.philosophy.map((line, i) => (
-            <li key={i} style={{ '--i': i } as CSSProperties}>
-              <span className="about__node" aria-hidden="true" />
-              <p className="about__label script-copy">{about.principleLabels[i]}</p>
-              <p className="about__line">{line}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="about__flow" data-reveal="draw">
+          <svg className="about__ribbon" viewBox="0 0 1200 330" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="about-flow-light" x1="20" y1="200" x2="1160" y2="90" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#fff" /><stop offset=".3" stopColor="#e5eaff" /><stop offset=".6" stopColor="#bca5ff" /><stop offset=".83" stopColor="#f5add1" /><stop offset="1" stopColor="#ffd0ae" />
+              </linearGradient>
+              <mask id="about-flow-cuts" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="330">
+                <rect width="1200" height="330" fill="#fff" />
+                <path d="M64.25 200.11L68.92 202.71L73.62 205.21L78.37 207.60L83.15 209.89L87.97 212.07L92.84 214.16L97.74 216.13L102.68 218.01L107.66 219.79L112.67 221.47L117.72 223.05L122.81 224.54L127.93 225.93L133.09 227.22L138.28 228.42L143.51 229.53" stroke="#000" strokeWidth=".8" />
+              </mask>
+            </defs>
+            <path className="about__ribbon-halo" d="M20 168C160 294 378 225 588 120C784 22 944 12 1055 74C1165 136 1190 247 1084 287" />
+            <path d="M20.00 168.00L30.55 177.21L37.77 182.92L45.12 188.32L56.38 195.84L64.05 200.47L71.83 204.80L83.73 210.74L91.81 214.34L99.99 217.65L112.47 222.11L120.92 224.73L129.46 227.09L142.47 230.13L151.27 231.83L160.15 233.28L169.12 234.48L178.18 235.44L187.33 236.16L196.55 236.64L215.24 236.91L234.23 236.30L253.49 234.83L273.01 232.54L287.81 230.31L307.74 226.67L327.86 222.32L348.18 217.28L363.52 213.07L384.11 206.92L404.83 200.18L425.66 192.89L446.59 185.09L467.59 176.80L488.64 168.07L509.73 158.93L530.84 149.42L551.94 139.57L603.44 114.50L627.77 103.89L646.98 96.20L665.94 89.16L684.63 82.74L703.04 76.94L725.63 70.53L747.76 65.03L769.39 60.42L782.12 58.07L794.67 56.03L815.17 53.30L827.22 52.05L839.07 51.10L850.72 50.43L862.18 50.04L873.43 49.93L884.49 50.08L902.47 50.93L919.90 52.49L936.77 54.75L953.09 57.68L968.87 61.26L984.12 65.47L998.86 70.31L1013.10 75.76L1026.85 81.81L1034.88 85.73L1042.75 89.86L1055.24 97.12L1062.37 101.66L1069.20 106.30L1079.90 114.24L1085.92 119.11L1091.63 124.05L1097.04 129.05L1102.14 134.10L1106.93 139.19L1111.42 144.32L1115.59 149.47L1119.45 154.64L1123.00 159.82L1126.23 165.01L1129.15 170.20L1131.76 175.38L1134.05 180.56L1136.01 185.73L1137.66 190.89L1138.98 196.04L1139.96 201.18L1140.60 206.32L1140.90 211.46L1140.82 216.59L1140.37 221.72L1139.85 225.15L1138.72 230.28L1137.17 235.40L1135.15 240.50L1133.55 243.89L1130.74 248.92L1128.58 252.24L1124.92 257.16L1122.18 260.37L1117.62 265.10L1114.29 268.16L1108.82 272.61L1104.86 275.47L1098.47 279.58L1093.90 282.18L1084.00 287.00L1094.43 283.36L1101.78 280.36L1110.95 275.99L1117.36 272.42L1125.30 267.26L1130.81 263.08L1137.53 257.09L1142.11 252.28L1147.57 245.45L1151.18 240.02L1155.31 232.38L1157.89 226.38L1160.59 218.04L1162.07 211.57L1163.06 204.93L1163.63 195.86L1163.50 188.94L1162.56 179.58L1161.29 172.50L1158.88 163.03L1156.52 155.91L1152.67 146.46L1148.02 137.08L1144.03 130.11L1138.03 120.95L1133.05 114.19L1125.76 105.36L1119.82 98.89L1111.30 90.49L1104.45 84.38L1097.23 78.45L1089.64 72.71L1081.69 67.17L1073.38 61.84L1064.72 56.75L1055.64 51.89L1046.42 47.39L1037.00 43.23L1027.39 39.39L1014.29 34.81L1004.26 31.76L994.06 29.05L983.69 26.67L969.63 24.03L958.90 22.45L948.02 21.20L937.01 20.29L922.10 19.60L903.14 19.56L883.82 20.44L864.15 22.23L852.19 23.73L840.11 25.56L819.70 29.31L807.30 31.98L794.78 34.97L773.65 40.64L760.81 44.46L747.86 48.59L730.40 54.56L708.26 62.80L690.31 69.98L667.56 79.71L653.73 85.94L635.08 94.68L566.20 128.77L529.39 146.27L508.35 155.82L487.34 165.00L466.36 173.77L445.44 182.11L419.40 191.85L398.68 199.05L378.09 205.71L357.63 211.77L337.33 217.21L317.21 221.98L297.28 226.06L282.48 228.64L262.94 231.42L243.65 233.40L224.62 234.56L205.88 234.85L187.45 234.24L178.35 233.59L169.33 232.71L160.40 231.58L151.55 230.20L142.79 228.57L134.13 226.69L125.56 224.55L117.08 222.14L108.70 219.47L100.42 216.52L92.24 213.29L84.17 209.79L72.26 203.98L64.46 199.75L56.77 195.22L45.44 187.86L34.37 179.81L27.14 174.05L20.00 168.00Z" fill="url(#about-flow-light)" mask="url(#about-flow-cuts)" />
+            <path className="about__ribbon-glint about__ribbon-glint--aura" d="M20 168C160 294 378 225 588 120C784 22 944 12 1055 74C1165 136 1190 247 1084 287" stroke="#fff" strokeWidth="7" pathLength="1" />
+            <path className="about__ribbon-glint" d="M20 168C160 294 378 225 588 120C784 22 944 12 1055 74C1165 136 1190 247 1084 287" stroke="#fff" strokeWidth=".9" pathLength="1" />
+          </svg>
+          <svg className="about__ribbon-mobile" viewBox="0 0 100 560" fill="none" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="about-flow-mobile" x1="0" y1="0" x2="80" y2="560" gradientUnits="userSpaceOnUse"><stop stopColor="#fff" /><stop offset=".45" stopColor="#bca5ff" /><stop offset="1" stopColor="#ffb9cc" /></linearGradient></defs>
+            <path d="M20.00 0.00L26.66 10.83L31.04 18.76L36.05 29.14L40.17 39.32L43.44 49.30L45.94 59.09L47.71 68.73L48.81 78.20L49.31 87.54L49.18 99.03L48.30 110.35L46.79 121.52L44.77 132.57L41.82 145.70L38.48 158.73L29.16 193.28L26.55 204.10L24.71 212.79L22.81 223.71L21.68 232.52L20.86 243.61L20.76 252.57L21.20 261.62L22.41 273.10L23.74 280.65L26.33 293.35L32.56 320.14L47.68 378.78L50.67 391.70L52.87 402.39L55.08 415.20L56.50 425.93L57.47 436.76L57.92 447.75L57.69 461.25L57.22 468.16L56.50 475.18L55.49 482.33L54.20 489.63L51.33 502.13L49.16 509.85L46.63 517.74L41.57 531.29L35.37 545.37L28.00 560.00L33.20 551.50L37.98 543.15L42.35 534.97L46.34 526.93L49.96 519.03L53.22 511.26L56.11 503.61L58.67 496.06L60.88 488.61L62.77 481.25L64.33 473.98L65.59 466.78L66.54 459.65L67.21 452.59L67.59 445.59L67.69 436.36L67.19 424.95L65.75 411.43L63.50 398.08L60.57 384.84L57.08 371.65L53.14 358.46L38.41 313.40L32.57 294.40L27.23 274.52L25.98 267.93L25.38 263.50L24.79 254.69L24.81 243.77L25.57 232.92L26.96 222.12L28.87 211.36L31.19 200.62L34.34 187.71L43.34 153.02L45.89 142.02L47.70 133.15L49.59 121.95L50.94 110.61L51.64 99.12L51.65 89.81L50.89 78.01L49.16 66.01L47.60 58.71L46.34 53.81L43.22 43.88L40.35 36.34L38.16 31.27L33.11 21.00L27.09 10.56L23.70 5.29L20.00 0.00Z" fill="url(#about-flow-mobile)" />
+          </svg>
+          <ol className="about__principles">
+            {about.philosophy.map((line, i) => (
+              <li key={about.principleLabels[i]} style={{ '--i': i } as CSSProperties}>
+                <h3 className="about__label script-copy">{about.principleLabels[i]}</h3>
+                <p className="about__line">{line}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="about__body about__closing" data-reveal>{about.body}</p>
       </div>
     </section>
   );

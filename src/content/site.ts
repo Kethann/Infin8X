@@ -11,6 +11,7 @@ export const brand = {
   email: '', // Add the studio email when ready.
   siteUrl: 'https://infin8x.pages.dev',
   links: {
+    instagram: '', // Add the studio Instagram profile when ready.
     linkedin: 'https://www.linkedin.com/in/kethan-voleti-56a670226',
   },
 } as const;

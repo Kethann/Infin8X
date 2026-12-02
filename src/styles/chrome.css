@@ -115,18 +115,17 @@
   /* the bar itself goes clear: the wordmark stands alone, the controls live in one compact glass pill */
   .nav__bar, .nav.is-scrolled .nav__bar, .nav.is-open .nav__bar { grid-template-columns: minmax(0, 1fr) auto; padding: 4px 0 4px 8px; overflow: visible;
     background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-  /* the pill: its glass is a layer trimmed (clip-path, paint only) to the buttons that are showing, so it always fits
-     its content with no empty end, and its box never changes size while scrolling (no layout shift) */
+  /* The glass and its rim share the same rounded inset as the current label changes width. */
   .nav__pill { position: relative; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; justify-self: end; isolation: isolate; }
   .nav__pill::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; pointer-events: none;
-    /* real glass: the colours behind show through (lighter tint, saturated backdrop) and the scene's light is
+    /* real glass: the colours behind show through (lighter tint, softened backdrop) and the scene's light is
        reflected on the top of the glass where it stands; the section colour stays on the current capsule only */
     background: radial-gradient(80% 170% at var(--glass-sun) -55%, rgb(var(--glass-light) / var(--glass-glow)), transparent 60%),
       linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.012) 48%, rgba(8,15,27,.12)), rgba(9,14,25,.44);
-    -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.06); backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
-    box-shadow: inset 0 1px 0 rgb(var(--glass-light) / .34), inset 0 0 0 1px rgba(221,234,255,.09), inset 0 -1px 0 rgba(255,255,255,.04),
+    -webkit-backdrop-filter: blur(18px) saturate(135%) brightness(1.02); backdrop-filter: blur(18px) saturate(135%) brightness(1.02);
+    box-shadow: inset 0 1px 0 rgb(var(--glass-light) / .46), inset 0 0 0 1px rgba(221,234,255,.17), inset 0 -1px 0 rgba(255,255,255,.1),
       0 10px 28px -14px rgba(0,0,0,.7);
-    clip-path: inset(0 0 0 var(--trim, 0px) round 999px); transition: clip-path .55s var(--ease-out); }
+    left: var(--trim, 0px); transition: left .55s var(--ease-out); }
   /* buttons are placed by transform, not layout, right-aligned in a row as wide as the widest capsule: the current one
      widens into a capsule sized to its own name (--cap) and the ones after it slide right by the extra width.
      With no current section (-1) the round buttons simply sit together at the right. */
@@ -193,18 +192,16 @@
 .lowend .nav__bar { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(10,15,26,.95); }
 .lowend .nav__sheet { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0a0f1a; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .nav__bar, .nav__sheet { background-color: #0d1422; } }
-/* the nav's signature: a prismatic rim. The glass edge splits into the spectrum only where the scene's light strikes it
-   (--sun-pos from lightField: lit at the left in the morning, overhead at noon, at the right in the evening) */
-.nav__pill::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; padding: 1px; pointer-events: none;
-  background: conic-gradient(from calc((var(--sun-pos, .3) - .5) * 150deg - 40deg),
-    transparent 0deg, var(--s-red) 10deg, var(--s-orange) 22deg, var(--s-yellow) 34deg, var(--s-magenta) 46deg, var(--s-blue) 58deg, var(--s-violet) 70deg, transparent 82deg 360deg);
+/* A continuous, softly lit rim. Its radius follows the visible glass rather than a clipped larger outline. */
+.nav__pill::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(145deg, rgba(242,246,255,.64), rgba(215,225,250,.28) 30%, rgba(196,180,232,.29) 60%, rgba(222,228,251,.5));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-          mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: .7; transition: clip-path .55s var(--ease-out); }
-@media (min-width: 1000px) { .nav__pill::after { clip-path: inset(0 0 0 var(--trim, 0px) round 999px); } }
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  opacity: 1; transition: left .55s var(--ease-out); }
+@media (min-width: 1000px) { .nav__pill::after { left: var(--trim, 0px); } }
 @media (max-width: 359px) { .nav__pill::after { display: none; } }
 @media (prefers-contrast: more) { .nav::before, .nav__pill::after { display: none; } .nav__pill::before { background: #0d1422; backdrop-filter: none; box-shadow: inset 0 0 0 1px #bcc8d9; } .nav__bar, .nav__sheet { background: #0d1422 !important; backdrop-filter: none; box-shadow: inset 0 0 0 1px #bcc8d9; } .nav__links a { color: #f5f5f7; } }
-@media (prefers-reduced-motion: reduce) { .nav::before, .nav__pill::before, .nav__links a::after, .nav__cta::after { transition: none; } .nav__links a, .nav__links a span, .nav__brand, .nav__sheet li, .nav__sheet-cta { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nav::before, .nav__pill::before, .nav__pill::after, .nav__links a::after, .nav__cta::after { transition: none; } .nav__links a, .nav__links a span, .nav__brand, .nav__sheet li, .nav__sheet-cta { transition: none; animation: none; } }
 
 /* phones / tablets: like desktop, no glass bar. The wordmark stands alone (smaller) over its navy streak from the
    screen's left edge, and the menu is its own small round glass button, always at the top right (also over the hero). */
@@ -240,8 +237,8 @@
     position: relative; display: flex; align-items: center; gap: var(--g); padding: 3px; border-radius: 999px; justify-self: end; isolation: isolate;
     background: radial-gradient(80% 170% at var(--glass-sun) -55%, rgb(var(--glass-light) / var(--glass-glow)), transparent 60%),
       linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.015) 55%), rgba(9,14,25,.48);
-    -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.06); backdrop-filter: blur(16px) saturate(185%) brightness(1.06);
-    box-shadow: inset 0 1px 0 rgb(var(--glass-light) / .34), inset 0 0 0 1px rgba(221,234,255,.09), 0 8px 22px -12px rgba(0,0,0,.75); }
+    -webkit-backdrop-filter: blur(16px) saturate(135%) brightness(1.02); backdrop-filter: blur(16px) saturate(135%) brightness(1.02);
+    box-shadow: inset 0 1px 0 rgb(var(--glass-light) / .46), inset 0 0 0 1px rgba(221,234,255,.17), inset 0 -1px 0 rgba(255,255,255,.1), 0 8px 22px -12px rgba(0,0,0,.75); }
   .nav__links { position: relative; display: flex; gap: var(--g); padding: 0; border-radius: 999px; background: none; box-shadow: none; }
   /* the puck under the current section's icon */
   .nav__links::before { content: ''; position: absolute; left: 0; top: 0; width: var(--b); height: var(--b); border-radius: 50%; z-index: 0; pointer-events: none;
@@ -265,14 +262,19 @@
 @media (min-width: 360px) and (max-width: 999px) and (prefers-reduced-motion: reduce) { .nav__links::before { transition: none; } }
 
 /* ---------- chapter headers ---------- */
-.section[data-chapter] { scroll-margin-top: 32px; isolation: isolate; overflow-x: clip; }
+.section[data-chapter] { scroll-margin-top: 32px; isolation: isolate; overflow: visible; }
 @media (max-width: 999px) { .section[data-chapter] { scroll-margin-top: 52px; } }
-/* Soft join between sections: no hairline. A wide, feathered haze in the section's own colour straddles the boundary and
-   fades to nothing on all sides (alpha baked into the colours, static: nothing repaints while scrolling). Behind the copy. */
-.section[data-chapter]:not(.about)::after { content: ''; position: absolute; z-index: -1; top: clamp(-96px, -7vw, -56px); left: 0; right: 0; height: clamp(112px, 14vw, 192px); pointer-events: none;
+/* Broad, fully feathered light bridges section boundaries without a horizontal band. */
+.section[data-chapter]:not(.about)::after { content: ''; position: absolute; z-index: -1;
+  top: clamp(-180px, -13vw, -110px); left: 0; right: 0; height: clamp(280px, 28vw, 420px); pointer-events: none;
   background:
-    radial-gradient(48% 44% at 50% 50%, color-mix(in srgb, var(--section-accent) 20%, transparent), transparent 100%),
-    radial-gradient(80% 30% at 50% 50%, rgba(204,218,240,.045), transparent 100%); }
+    radial-gradient(ellipse 64% 48% at 50% 48%,
+      color-mix(in srgb, var(--section-accent) 10%, transparent) 0%,
+      color-mix(in srgb, var(--section-accent) 6%, transparent) 30%,
+      color-mix(in srgb, var(--section-accent) 2%, transparent) 62%, transparent 100%),
+    radial-gradient(ellipse 78% 44% at 50% 48%, rgba(204,218,240,.018), rgba(204,218,240,.008) 48%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 28%, #000 68%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 28%, #000 68%, transparent); }
 .chapter { position: relative; max-width: 66rem; margin-bottom: clamp(24px, 3.2vw, 44px); }
 .chapter--center { margin-inline: auto; text-align: center; }
 .chapter__title { position: relative; z-index: 1; max-width: 32ch; font-size: var(--fs-h2); line-height: 1.12; text-wrap: balance; color: #eef2fa; }

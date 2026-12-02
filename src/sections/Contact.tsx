@@ -37,6 +37,11 @@ export function Contact() {
   const [cooling, setCooling] = useState(() => Date.now() - lastSent() < COOLDOWN_MS);
   const shownAt = useRef(Date.now());
   const hasEmail = !!brand.email && !isTodo(brand.email);
+  const socialLinks = [
+    { label: 'Instagram', icon: 'instagram', href: brand.links.instagram },
+    { label: 'LinkedIn', icon: 'linkedin', href: brand.links.linkedin },
+    { label: 'Gmail', icon: 'mail', href: hasEmail ? `mailto:${brand.email}` : '' },
+  ];
   // after a send, one minute before the next (kept across reloads)
   useEffect(() => {
     if (!cooling) return;
@@ -92,6 +97,14 @@ export function Contact() {
       <div className="page contact__grid">
         <aside className="contact__aside">
           <Chapter id="contact" titleId="contact-h" title={contact.title} lead={contact.lead} script="title" />
+          <nav className="contact__socials" aria-label="Connect with Infin8X">
+            {socialLinks.map(({ label, icon, href }) => {
+              const contents = <><span className="contact__social-icon"><Icon name={icon} size={19} /></span><span>{label}</span>{href ? <Icon name="arrow" size={16} /> : <span className="contact__social-soon">Coming soon</span>}</>;
+              return href ? (
+                <a className="contact__social" key={label} href={href} {...(href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{contents}</a>
+              ) : <span className="contact__social is-pending" key={label}>{contents}</span>;
+            })}
+          </nav>
         </aside>
 
         <form className={`contact__form is-${status}`} onSubmit={submit} aria-busy={status === 'sending'} onChange={() => { if (status === 'sent' || status === 'error') setStatus('idle'); }} noValidate data-reveal data-light>

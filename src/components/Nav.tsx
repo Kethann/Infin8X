@@ -103,7 +103,7 @@ export function Nav({ home }: { home: boolean }) {
 
         <div className="nav__pill" style={{ '--trim': `${capMax - cap}px` } as CSSProperties}>
           {/* --k: index of the current section (-1 when none). The row keeps a constant width (room for the widest capsule);
-              buttons are right-aligned in it by transform and the glass is trimmed to them with clip-path: no layout shift. */}
+              buttons are right-aligned in it by transform; the glass and rim share a rounded inset without shifting layout. */}
           <span ref={measureRef} className="nav__measure" aria-hidden="true">{nav.map((n) => <span key={n.id}>{n.label}</span>)}</span>
           <nav aria-label="Primary" className="nav__links" style={linkVars}>
             {nav.map((n, i) => (

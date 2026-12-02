@@ -215,10 +215,6 @@ vec3 scene(vec2 p, float t){
      * exp(-dot(forming,forming)/(formingRadius*formingRadius))*formingEnvelope*0.16;
   // A restrained ignition pulse at the point of absorption.
   c += vec3(0.85, 0.9, 1.0) * exp(-absorptionR * absorptionR * 34.0) * uFlash * 0.5;
-  c += vec3(0.55, 0.75, 1.0) * exp(-abs(absorption.y) * 70.0) * exp(-abs(absorption.x) * 1.2) * uFlash * 0.5;
-  // Anamorphic flare through the crossing.
-  c += mix(vec3(0.3, 0.6, 1.0), vec3(1.0, 0.45, 0.6), smoothstep(-0.2, 0.2, q.x)) * exp(-abs(glowQ.y) * 150.0) * exp(-abs(glowQ.x) * 1.2)
-     * 0.35 * late * (mix(1.0,0.15,uCalm)+idlePulse*0.15);
   return c;
 }
 

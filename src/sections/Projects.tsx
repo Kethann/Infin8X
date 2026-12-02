@@ -1,26 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { projects, categories } from '../content/projects';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { projects } from '../content/projects';
 import { work, accentVar } from '../content/sections';
 import { TransitionLink } from '../components/PageTransition';
 import { Chapter } from '../components/Chapter';
 import { Icon } from '../components/Icon';
 import { ProjectCover } from './ProjectCover';
+import { AppDock } from '../components/AppDock';
 import { useReducedMotion } from '../lib/useReducedMotion';
 
 const WIDE = '(min-width: 960px)';
-
-/**
- * 04 Work. On wide screens: a compact index of names on the left and, on the right, one 16:10 screen split 2×2 (like a
- * split watch face) with every project's full site in a quarter. A different project expands every two seconds; hovering or focusing
- * a name (or a tile) widens its column and row 3:1, so it enlarges into focus while the others shrink. Every tile is
- * filled by the version of its site that suits its shape, like resizing a browser: desktop when wide, the tablet
- * capture when near square, the phone capture when tall (container queries, cross-faded). The details follow it.
- * Narrow screens use a staggered collage: varied frames, stable reading order, one full-tile link per project.
- * Every entry is a real link to the project page.
- */
 export function Projects() {
-  const [cat, setCat] = useState<(typeof categories)[number]>('All');
-  const list = useMemo(() => projects.filter((p) => cat === 'All' || p.category === cat), [cat]);
+  const list = projects;
   const [activeSlug, setActive] = useState<string | undefined>(list[0]?.slug);
   const reduced = useReducedMotion();
   const [inView, setInView] = useState(false);
@@ -54,9 +44,14 @@ export function Projects() {
     document.addEventListener('visibilitychange', schedule);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', schedule); };
   }, [wide, inView, reduced, hovered, list]);
-  const filter = (c: typeof cat) => { setCat(c); setHovered(null); setActive(projects.find((p) => c === 'All' || p.category === c)?.slug); };
   const active = list.find((p) => p.slug === activeSlug) ?? list[0];
   const expanded = hovered ?? (reduced ? null : active?.slug);
+  // Every website stays inside the same frame as the collection grows.
+  const columns = Math.max(1, Math.ceil(Math.sqrt(list.length)));
+  const rows = Math.max(1, Math.ceil(list.length / columns));
+  const expandedIndex = list.findIndex(p => p.slug === expanded);
+  const tracks = (count: number, selected: number) => Array.from({ length: count }, (_, i) =>
+    `minmax(0, ${i === selected ? 3 : 1}fr)`).join(' ');
 
   return (
     <section id="projects" className="section work" data-chapter="projects" data-chapter-label="Work"
@@ -64,18 +59,13 @@ export function Projects() {
       <div className="page">
         <div className="work__head">
           <Chapter id="projects" titleId="projects-h" title={work.title} lead={work.lead} script="lead" hideTitle />
-          <div className="work__filters" role="group" aria-label="Filter projects" data-reveal>
-            {categories.map((c) => {
-              const n = projects.filter((p) => c === 'All' || p.category === c).length;
-              return <button key={c} type="button" aria-pressed={cat === c} disabled={n === 0} onClick={() => filter(c)}>{c}<sup>{n}</sup></button>;
-            })}
-          </div>
+
         </div>
 
         {list.length === 0 ? (
-          <div className="work__empty"><h3>{work.empty}</h3><button type="button" onClick={() => filter('All')}>{work.emptyLink} ↗</button></div>
+          <div className="work__empty"><h3>{work.empty}</h3></div>
         ) : (
-          <div className="reel" data-reveal onMouseLeave={e => { if (!e.currentTarget.querySelector('.reel__link:focus')) setHovered(null); }}
+          <div className="reel" data-reveal onMouseLeave={e => { if (!e.currentTarget.querySelector('a:focus')) setHovered(null); }}
             onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !e.currentTarget.matches(':hover')) setHovered(null); }}>
             {!wide && (
               <div className="work-gallery">
@@ -99,40 +89,6 @@ export function Projects() {
                 </ol>
               </div>
             )}
-            {wide && <ol className="reel__index">
-              {list.map((p) => (
-                <li key={p.slug} className={p.slug === active?.slug ? 'is-active' : ''} style={{ '--c': accentVar(p.accent) } as CSSProperties}>
-                  <TransitionLink to={`/work/${p.slug}`} className="reel__link" aria-label={`${p.title}: view project`}
-                    onMouseEnter={() => focusOn(p.slug)} onFocus={() => focusOn(p.slug)}>
-                    <span className="reel__name">{p.name}</span>
-                    <span className="reel__disc">{p.discipline}</span>
-                    <Icon name="arrow" size={20} className="reel__arrow" />
-                  </TransitionLink>
-                </li>
-              ))}
-            </ol>}
-            {wide && active && (
-              <div className="reel__stage">
-                <div ref={splitRef} className={`reel__split${expanded ? ' has-focus' : ''}`} style={(() => {
-                  const i = expanded ? list.findIndex((p) => p.slug === expanded) : -1;
-                  const big = 3, col = i % 2, row = Math.floor(i / 2);
-                  return i < 0 ? undefined : {
-                    gridTemplateColumns: `${col === 0 ? big : 1}fr ${col === 1 ? big : 1}fr`,
-                    gridTemplateRows: `${row === 0 ? big : 1}fr ${row === 1 ? big : 1}fr`,
-                  };
-                })()}>
-                  {list.slice(0, 4).map((p) => (
-                    <TransitionLink key={p.slug} to={`/work/${p.slug}`} tabIndex={-1} aria-hidden="true"
-                      className={`reel__slice${p.slug === expanded ? ' is-open' : ''}`} style={{ '--c': accentVar(p.accent) } as CSSProperties}
-                      onMouseEnter={() => focusOn(p.slug)}>
-                      <span className="reel__slice-view"><ProjectCover accent={p.accent} label={p.title} slug={p.slug} src={p.cover} srcMobile={p.coverMobile} srcTablet={p.coverTablet} eager /></span>
-                      <span className="reel__slice-tag">{p.name}</span>
-                    </TransitionLink>
-                  ))}
-                </div>
-              </div>
-            )}
-            {/* the selected project: its name and discipline on the left, what it is and the way in on the right */}
             {wide && active && <div className="reel__info" key={active.slug} style={{ '--c': accentVar(active.accent) } as CSSProperties}>
               <div className="reel__head">
                 <p className="reel__cat"><i aria-hidden="true" />{active.discipline}</p>
@@ -141,11 +97,30 @@ export function Projects() {
               <div className="reel__body">
                 <p className="reel__summary">{active.summary}</p>
                 <ul className="reel__tags">{active.tags.map((t) => <li key={t}>{t}</li>)}</ul>
-                <TransitionLink to={`/work/${active.slug}`} className="reel__cta" tabIndex={-1} aria-hidden="true">{work.projectLink} <Icon name="arrow" size={16} /></TransitionLink>
+                <TransitionLink to={`/work/${active.slug}`} className="reel__cta">{work.projectLink} <Icon name="arrow" size={16} /></TransitionLink>
               </div>
             </div>}
+            {wide && active && (
+              <div className="reel__stage">
+                <div ref={splitRef} className={`reel__split${expanded ? ' has-focus' : ''}`} style={{
+                  gridTemplateColumns: tracks(columns, expandedIndex < 0 ? -1 : expandedIndex % columns),
+                  gridTemplateRows: tracks(rows, expandedIndex < 0 ? -1 : Math.floor(expandedIndex / columns)),
+                }}>
+                  {list.map((p, index) => (
+                    <TransitionLink key={p.slug} to={`/work/${p.slug}`} aria-label={`${p.title}: view project`}
+                      onFocus={() => focusOn(p.slug)}
+                      className={`reel__slice${p.slug === expanded ? ' is-open' : ''}`} style={{ '--c': accentVar(p.accent), gridColumn: index === list.length - 1 ? `span ${columns * rows - list.length + 1}` : undefined } as CSSProperties}
+                      onMouseEnter={() => focusOn(p.slug)}>
+                      <span className="reel__slice-view"><ProjectCover accent={p.accent} label={p.title} slug={p.slug} src={p.cover} srcMobile={p.coverMobile} srcTablet={p.coverTablet} eager /></span>
+                      <span className="reel__slice-tag">{p.name}</span>
+                    </TransitionLink>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
+        <AppDock />
       </div>
     </section>
   );

@@ -121,7 +121,7 @@ export const contact = {
 export const work = {
   eyebrow: 'Work',
   title: 'Selected work.',
-  lead: 'A few websites and portfolios we’ve made.',
+  lead: 'Websites, portfolios and apps we’ve made.',
   empty: 'No projects in this category yet.',
   emptyLink: 'View all projects',
   galleryHint: 'Pick one and have a look around.',
