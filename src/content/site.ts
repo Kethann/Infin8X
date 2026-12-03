@@ -8,7 +8,7 @@ export const brand = {
   projectCta: 'Start a project',
   workCta: 'View our work',
   contactName: 'Kethan Artzz',
-  email: '', // Add the studio email when ready.
+  email: 'infin8experience@gmail.com',
   siteUrl: 'https://infin8x.pages.dev',
   links: {
     instagram: '', // Add the studio Instagram profile when ready.
