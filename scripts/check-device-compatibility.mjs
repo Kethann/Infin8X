@@ -35,6 +35,10 @@ try {
   await page.locator('.contact__send').click();
   await page.locator('.contact__form.is-error').waitFor();
   assert.equal(await page.locator('#f-idea').inputValue(), 'Local mocked request.');
+  const fallback = new URL(await page.locator('.contact__status a').getAttribute('href'));
+  assert.equal(fallback.origin, 'https://mail.google.com');
+  assert.equal(fallback.searchParams.get('to'), 'infin8experience@gmail.com');
+  assert.ok(fallback.searchParams.get('body').includes('Local mocked request.'));
   await page.unroute('**/api/contact');
   await page.route('**/api/contact', route => route.fulfill({ contentType: 'application/json', body: '{"ok":true}' }));
   await page.locator('.contact__send').click();
@@ -50,7 +54,7 @@ try {
   gpu.on('pageerror', e => errors.push(e.message));
   await gpu.goto(new URL('?gl=force', base).href);
   await gpu.locator('.hero--sculpture').waitFor({ timeout: 60000 });
-  await gpu.locator('.hero__skip').click();
+  await gpu.evaluate(() => window.dispatchEvent(new Event('infin8x:skip-intro')));
   await gpu.locator('.hero.is-settled').waitFor();
   assert.ok(await gpu.locator('.hero__gl').evaluate(el => el.width * el.height <= 1200001), 'Mobile render budget');
   await gpu.locator('#projects').scrollIntoViewIfNeeded();

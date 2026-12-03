@@ -40,6 +40,11 @@ export async function checkViewport(browser, base, width, height, { mobile = fal
   try {
     await go('/');
     await page.locator('.hero.is-settled').waitFor();
+    const emailLink = page.getByRole('link', { name: 'infin8experience@gmail.com', exact: true });
+    const compose = new URL(await emailLink.getAttribute('href'));
+    assert.equal(compose.origin, 'https://mail.google.com', `${label}: Gmail compose destination`);
+    assert.equal(compose.searchParams.get('to'), 'infin8experience@gmail.com', `${label}: Gmail recipient`);
+    assert.ok([null, '_self'].includes(await emailLink.getAttribute('target')), `${label}: Gmail stays in the current tab`);
     const ctaInside = await page.evaluate(() => document.querySelector('.hero__ctas').getBoundingClientRect().bottom <= document.querySelector('.hero').getBoundingClientRect().bottom + 1);
     assert.ok(ctaInside, `${label}: hero actions clipped`);
     for (const id of ['about', 'services', 'process', 'projects', 'contact']) {
@@ -92,9 +97,10 @@ export async function checkViewport(browser, base, width, height, { mobile = fal
     await page.locator('.skills__filters button').first().click();
     await checkLayout(page, `${label} all skills`);
     await page.locator('.skills__footer a').click();
-    await page.waitForURL('**/#projects');
+    await page.waitForURL(url => url.pathname === '/' && !url.hash);
     await page.locator('#projects').waitFor();
-    const links = page.locator(width < 960 ? '.work-gallery__link' : '.reel__index a');
+    await page.waitForFunction(() => Math.abs(document.querySelector('#projects').getBoundingClientRect().top - parseFloat(getComputedStyle(document.querySelector('#projects')).scrollMarginTop)) < 3);
+    const links = page.locator(width < 960 ? '.work-gallery__link' : '.reel__slice');
     assert.equal(await links.count(), 4);
     await activate(links.first());
     await page.waitForURL('**/work/kaaya-cafe');
@@ -106,7 +112,11 @@ export async function checkViewport(browser, base, width, height, { mobile = fal
       await checkLayout(page, `${label} next project ${i + 1}`);
     }
     await page.locator('.case__back').click();
-    await page.waitForURL('**/#projects');
+    await page.waitForURL(url => url.pathname === '/' && !url.hash);
+    await page.waitForFunction(() => {
+      const el = document.querySelector('#projects');
+      return el && Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)) < 3;
+    });
     await page.locator('#contact').waitFor();
     assert.deepEqual(errors, [], label);
     console.log(`PASS ${label}: home, six process steps, menu, skills filters, all four project routes, return links.`);

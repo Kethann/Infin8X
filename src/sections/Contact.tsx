@@ -31,16 +31,17 @@ function Choice({ name, legend, options, initial, disabled }: { name: string; le
  */
 export function Contact() {
   const [status, setStatus] = useState<Status>('idle');
-  const [mailto, setMailto] = useState('');
+  const [composeUrl, setComposeUrl] = useState('');
   const [values, setValues] = useState<Values>({ name: '', email: '', idea: '', budget: '' });
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [cooling, setCooling] = useState(() => Date.now() - lastSent() < COOLDOWN_MS);
   const shownAt = useRef(Date.now());
   const hasEmail = !!brand.email && !isTodo(brand.email);
+  const gmailUrl = hasEmail ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(brand.email)}` : '';
   const socialLinks = [
     { label: 'Instagram', icon: 'instagram', href: brand.links.instagram },
     { label: 'LinkedIn', icon: 'linkedin', href: brand.links.linkedin },
-    { label: hasEmail ? brand.email : 'Gmail', icon: 'mail', href: hasEmail ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(brand.email)}` : '' },
+    { label: hasEmail ? brand.email : 'Gmail', icon: 'mail', href: gmailUrl },
   ];
   // after a send, one minute before the next (kept across reloads)
   useEffect(() => {
@@ -62,7 +63,7 @@ export function Contact() {
     // bots: the hidden field is filled, or the form was sent faster than anyone could type it; look sent, send nothing
     if (data.company || Date.now() - shownAt.current < MIN_FILL_MS) { setStatus('sent'); return; }
     const body = `Name: ${data.name}\nEmail: ${data.email}\nBudget: ${data.budget}\nTimeline: ${data.timeline}\n\n${data.idea}`;
-    setMailto(hasEmail ? `mailto:${brand.email}?subject=${encodeURIComponent('New idea for Infin8X')}&body=${encodeURIComponent(body)}` : '');
+    setComposeUrl(hasEmail ? `${gmailUrl}&su=${encodeURIComponent('New idea for Infin8X')}&body=${encodeURIComponent(body)}` : '');
     setStatus('sending');
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
@@ -101,7 +102,7 @@ export function Contact() {
             {socialLinks.map(({ label, icon, href }) => {
               const contents = <><span className="contact__social-icon"><Icon name={icon} size={19} /></span><span>{label}</span>{href ? <Icon name="arrow" size={16} /> : <span className="contact__social-soon">Coming soon</span>}</>;
               return href ? (
-                <a className="contact__social" key={label} href={href} {...(href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{contents}</a>
+                <a className="contact__social" key={label} href={href} {...(icon !== 'mail' && href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{contents}</a>
               ) : <span className="contact__social is-pending" key={label}>{contents}</span>;
             })}
           </nav>
@@ -123,7 +124,7 @@ export function Contact() {
             <p className="contact__status" role="status">
               {status === 'sent' && contact.sent}
               {status !== 'sent' && cooling && contact.cooldown}
-              {status === 'error' && <>{contact.error}<br />{hasEmail ? <a href={mailto}>{contact.emailFallback}</a> : <a href={brand.links.linkedin} target="_blank" rel="noopener noreferrer">{contact.socialFallback}</a>}</>}
+              {status === 'error' && <>{contact.error}<br />{hasEmail ? <a href={composeUrl}>{contact.emailFallback}</a> : <a href={brand.links.linkedin} target="_blank" rel="noopener noreferrer">{contact.socialFallback}</a>}</>}
             </p>
           </div>
         </form>

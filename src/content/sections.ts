@@ -104,7 +104,7 @@ export const contact = {
   budgetLabel: 'Budget (optional)',
   budgetPlaceholder: 'Your range and currency, if known',
   error: 'That didn’t go through, but nothing you typed is lost. Please try again.',
-  emailFallback: 'Email your message instead',
+  emailFallback: 'Open your message in Gmail',
   socialFallback: 'Contact us on LinkedIn',
   timelines: ['ASAP', '1–2 months', '3+ months', 'Flexible'],
   required: 'Required',
