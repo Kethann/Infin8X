@@ -40,7 +40,7 @@ export function Contact() {
   const socialLinks = [
     { label: 'Instagram', icon: 'instagram', href: brand.links.instagram },
     { label: 'LinkedIn', icon: 'linkedin', href: brand.links.linkedin },
-    { label: 'Gmail', icon: 'mail', href: hasEmail ? `mailto:${brand.email}` : '' },
+    { label: hasEmail ? brand.email : 'Gmail', icon: 'mail', href: hasEmail ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(brand.email)}` : '' },
   ];
   // after a send, one minute before the next (kept across reloads)
   useEffect(() => {
