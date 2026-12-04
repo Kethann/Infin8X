@@ -77,7 +77,7 @@ for (const project of workDetails) {
     { src: `/work/captures/${id}-mobile.webp`, label: 'On a smaller screen', caption: 'The same live project at a 390px phone viewport. Layout and navigation adapt to the available space.', mobile: true },
   ];
   if (motion) {
-    project.recording = `/work/captures/${id}-intro.webm?v=20261204-paced`;
+    project.recording = `/work/captures/${id}-intro.mp4?v=20261204-smooth60`;
     project.sections[2] = { title: 'Watch the real sequence', text: 'Captured from the original public website and edited into a short showcase. Loading pauses are trimmed and animation timing is accelerated so the opening and finished identity stay in view. Pause, scrub or replay to inspect the details.' };
   }
 }

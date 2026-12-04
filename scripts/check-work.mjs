@@ -47,8 +47,21 @@ try {
       if (slug.endsWith('-intro')) {
         const duration = await video.evaluate(element => element.duration);
         assert.ok(duration >= 6 && duration <= 12, slug + ' concise showcase duration');
-        await video.evaluate(async element => { element.muted = true; await element.play(); });
-        await page.waitForFunction(() => document.querySelector('video')?.currentTime >= 0.5);
+        await video.scrollIntoViewIfNeeded();
+        const playback = await video.evaluate(async element => {
+          element.muted = true;
+          let frames = 0;
+          let active = true;
+          const sample = () => { if (active) { frames++; element.requestVideoFrameCallback(sample); } };
+          element.requestVideoFrameCallback(sample);
+          await element.play();
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          active = false;
+          const quality = element.getVideoPlaybackQuality();
+          return { time: element.currentTime, frames, dropped: quality.droppedVideoFrames, total: quality.totalVideoFrames };
+        });
+        assert.ok(playback.time > 0.7 && playback.frames > 15, slug + ' decoded moving playback');
+        assert.ok(playback.dropped / Math.max(1, playback.total) < 0.15, slug + ' excessive decoder frame drops');
         await video.evaluate(element => element.pause());
         await video.evaluate(element => { element.currentTime = element.duration - 0.5; });
         await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
