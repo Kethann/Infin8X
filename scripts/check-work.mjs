@@ -44,6 +44,15 @@ try {
       await video.evaluate(element => { element.load(); });
       await page.waitForFunction(() => document.querySelector('video')?.readyState >= 1);
       assert.ok(await video.evaluate(element => element.duration > 0), slug + ' video');
+      if (slug.endsWith('-intro')) {
+        const duration = await video.evaluate(element => element.duration);
+        assert.ok(duration >= 6 && duration <= 12, slug + ' concise showcase duration');
+        await video.evaluate(async element => { element.muted = true; await element.play(); });
+        await page.waitForFunction(() => document.querySelector('video')?.currentTime >= 0.5);
+        await video.evaluate(element => element.pause());
+        await video.evaluate(element => { element.currentTime = element.duration - 0.5; });
+        await page.waitForFunction(() => document.querySelector('video')?.readyState >= 2);
+      }
     }
   }
   await page.getByRole('link', { name: 'Discuss a project', exact: true }).click();
