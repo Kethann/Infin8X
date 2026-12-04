@@ -1,8 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://infin8x.pages.dev/</loc></url>
+  <url><loc>https://infin8x.pages.dev/skills</loc></url>
+  <url><loc>https://infin8x.pages.dev/work</loc></url>
+  <url><loc>https://infin8x.pages.dev/services/websites</loc></url>
+  <url><loc>https://infin8x.pages.dev/services/apps</loc></url>
+  <url><loc>https://infin8x.pages.dev/services/dashboards</loc></url>
+  <url><loc>https://infin8x.pages.dev/services/ai-automation</loc></url>
+  <url><loc>https://infin8x.pages.dev/services/motion-branding</loc></url>
   <url><loc>https://infin8x.pages.dev/work/kaaya-cafe</loc></url>
   <url><loc>https://infin8x.pages.dev/work/dolly-design-studio</loc></url>
   <url><loc>https://infin8x.pages.dev/work/unicre8</loc></url>
   <url><loc>https://infin8x.pages.dev/work/ka</loc></url>
+  <url><loc>https://infin8x.pages.dev/work/on-site</loc></url>
+  <url><loc>https://infin8x.pages.dev/work/kaaya-dashboard</loc></url>
+  <url><loc>https://infin8x.pages.dev/work/panda-assistant</loc></url>
+  <url><loc>https://infin8x.pages.dev/work/kaaya-cafe-intro</loc></url>
+  <url><loc>https://infin8x.pages.dev/work/dolly-design-studio-intro</loc></url>
+  <url><loc>https://infin8x.pages.dev/work/unicre8-intro</loc></url>
+  <url><loc>https://infin8x.pages.dev/work/ka-intro</loc></url>
 </urlset>

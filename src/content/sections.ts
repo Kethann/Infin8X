@@ -60,10 +60,11 @@ export const services = {
   hideDetails: 'Hide details',
   accent: 'orange' as Accent,
   items: [
-    { name: 'Websites & web apps', cta: 'Plan a website', icon: 'web' as const, accent: 'blue' as Accent, outcome: 'Quick, clear sites where people find what they came for.', points: ['Brand websites', 'Landing pages', 'Web apps', 'Performance & SEO'] },
-    { name: 'Apps & software', cta: 'Scope an app', icon: 'app' as const, accent: 'magenta' as Accent, outcome: 'Custom software that ties your systems together and trims the daily grind.', points: ['Custom software', 'Dashboards', 'APIs & backends', 'Cloud deployment'] },
-    { name: 'AI & automation', cta: 'Automate a workflow', icon: 'ai' as const, accent: 'violet' as Accent, outcome: 'Assistants and automations that take over the repetitive jobs.', points: ['AI assistants', 'Workflow automation', 'Data pipelines'] },
-    { name: 'Motion & branding', cta: 'Brief a motion project', icon: 'motion' as const, accent: 'red' as Accent, outcome: 'Logo reveals, intro animations and motion for your brand.', points: ['Intro & logo animations', 'Logo & identity', 'Motion graphics', 'Social assets'] },
+    { slug: 'websites', name: 'Websites & web apps', cta: 'Plan a website', icon: 'web' as const, accent: 'blue' as Accent, outcome: 'Quick, clear sites where people find what they came for.', points: ['Brand websites', 'Landing pages', 'Web apps', 'Performance & SEO'] },
+    { slug: 'apps', name: 'Apps & software', cta: 'Scope an app', icon: 'app' as const, accent: 'magenta' as Accent, outcome: 'Custom software that ties your systems together and trims the daily grind.', points: ['Custom software', 'Dashboards', 'APIs & backends', 'Cloud deployment'] },
+    { slug: 'dashboards', name: 'Dashboards', icon: 'app' as const, accent: 'yellow' as Accent, outcome: 'The controls behind the work: orders, menus, teams and attendance.', points: ['Kaaya staff portal', 'OnSite owner dashboard', 'Roles & permissions'] },
+    { slug: 'ai-automation', name: 'AI & automation', cta: 'Automate a workflow', icon: 'ai' as const, accent: 'violet' as Accent, outcome: 'Assistants and automations that take over the repetitive jobs.', points: ['AI assistants', 'Workflow automation', 'Data pipelines'] },
+    { slug: 'motion-branding', name: 'Motion & branding', cta: 'Brief a motion project', icon: 'motion' as const, accent: 'red' as Accent, outcome: 'Logo reveals, intro animations and motion for your brand.', points: ['Intro & logo animations', 'Logo & identity', 'Motion graphics', 'Social assets'] },
   ],
 };
 

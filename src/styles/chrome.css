@@ -435,3 +435,24 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; heig
   .chapter__ghost { background: none; color: var(--section-accent, #9fc4ff); }
   .chapter__title .w > span, .about__core .w > span, .footer__line .w > span { background: none; color: #eef2fa; }
 }
+
+/* Stable desktop targets: selecting a chapter must not slide its neighbours away. */
+@media (min-width:1000px) {
+  .nav__links { display:flex; width:auto; height:44px; gap:2px; }
+  .nav__links a,.nav__links a[aria-current] { position:relative; left:auto; top:auto; transform:none; width:auto; min-width:44px; height:44px; padding:0 12px; gap:7px; justify-content:center; transition:color .2s,background .2s,box-shadow .2s; }
+  .nav__links a span,.nav__links a[aria-current] span { position:static; clip:auto; width:auto; height:auto; max-width:none; opacity:1; margin:0; overflow:visible; mask-image:none; -webkit-mask-image:none; font-size:.8rem; }
+  .nav__links a:not([aria-current])::after { display:none; }
+  .nav__pill::before,.nav__pill::after { left:0; }
+}
+/* Phone navigation needs full touch targets and labels; the sheet holds all chapters. */
+@media (min-width:360px) and (max-width:599px) {
+ .nav__links,.nav__pill>.nav__cta { display:none; }
+ .nav__toggle { display:flex!important; width:44px; height:44px; }
+ .nav__sheet:not([hidden]) { display:block!important; }
+ .nav__bar { gap:16px; }
+ .nav__brand { max-width:140px; }
+}
+@media (min-width:360px) and (max-width:599px) {
+ .nav__toggle { display:grid!important; place-content:center; place-items:center; gap:6px; padding:0; }
+ .nav__toggle i { width:18px; height:1.5px; }
+}

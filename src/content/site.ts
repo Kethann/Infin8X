@@ -20,6 +20,6 @@ import { chapters } from './sections';
 
 /** Primary navigation = every chapter except Contact, which has its own call-to-action button. */
 /** Skills is its own page (`/skills`); every other entry is a section on home. */
-export const chapterHref = (id: string) => (id === 'skills' ? '/skills' : `#${id}`);
-export const nav = chapters.filter((c) => c.id !== 'contact').map((c) => ({ href: chapterHref(c.id), label: c.label, id: c.id }));
+export const chapterHref = (id: string) => (id === 'home' ? '/' : id === 'skills' ? '/skills' : id === 'projects' ? '/work' : `#${id}`);
+export const nav = [{ href: '/', label: 'Home', id: 'home' }, ...chapters.filter((c) => c.id !== 'contact').map((c) => ({ href: chapterHref(c.id), label: c.label, id: c.id }))];
 export const navCta = brand.projectCta;

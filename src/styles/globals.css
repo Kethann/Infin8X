@@ -23,8 +23,9 @@ html { background: var(--c-base); color: var(--c-text); -webkit-text-size-adjust
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 body { font-family: var(--font-body); font-size: var(--fs-body); line-height: 1.6; background: #020611; overflow-x: hidden; }
-/* Prevent accidental selection while dragging or tapping display text. Keep form editing native. */
-body { -webkit-user-select: none; user-select: none; }
+/* Reading and copying project details should retain native text selection. */
+body { -webkit-user-select: text; user-select: text; }
+button, .nav, .work-filters { -webkit-user-select: none; user-select: none; }
 input, textarea, [contenteditable]:not([contenteditable='false']) {
   -webkit-user-select: text; user-select: text;
 }

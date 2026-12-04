@@ -45,7 +45,7 @@ export function CaseStudy({ slug }: { slug: string }) {
       <div className="case__atmosphere" aria-hidden="true"><div className="case__light" /><div className="case__horizon" /></div>
       <div className="page case__content">
         <div className="case__topline">
-          <TransitionLink to="/#projects" className="case__back"><span aria-hidden="true">←</span> All projects</TransitionLink>
+          <TransitionLink to="/work" className="case__back"><span aria-hidden="true">←</span> All projects</TransitionLink>
           <span className="case__edition">SELECTED WORK</span>
         </div>
         <header className="case__hero">

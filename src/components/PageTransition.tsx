@@ -4,25 +4,30 @@ import { useEffect, type ReactNode, type MouseEvent } from 'react';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { prefersReducedMotion } from '../lib/env';
 
-let busy = false;
 /** A section a link asked for on another route (e.g. "All projects" → `/#projects`): home jumps there once it exists. */
 let pendingSection: string | null = null;
 export const takePendingSection = () => { const s = pendingSection; pendingSection = null; return s; };
 let activeTransition: gsap.core.Timeline | undefined;
+function cancelTransition() {
+  activeTransition?.kill(); activeTransition = undefined;
+  const veil = document.querySelector<HTMLElement>('.veil');
+  if (veil) gsap.set(veil, { '--v': 0, visibility: 'hidden' });
+  pendingSection = null;
+}
 /**
  * Soft light dissolve between routes (no hard edge): a veil of blurred amber/steel light and frosted glass
- * fades up, the route swaps underneath, and the veil breathes out — long, gentle in-out curves.
+ * fades up, the route swaps underneath, and the veil breathes out.
  */
 export function runTransition(swap: () => void) {
-  if (busy) return;
   const el = document.querySelector<HTMLElement>('.veil');
-  if (!el || prefersReducedMotion()) { swap(); window.scrollTo(0, 0); return; }
-  busy = true;
-  activeTransition = gsap.timeline({ onComplete: () => { busy = false; activeTransition = undefined; } })
-    .set(el, { visibility: 'visible', '--v': 0 })
-    .to(el, { '--v': 1, duration: 0.55, ease: 'sine.inOut' })
-    .add(() => { swap(); window.scrollTo(0, 0); })
-    .to(el, { '--v': 0, duration: 0.9, ease: 'sine.inOut' }, '+=0.08')
+  activeTransition?.kill();
+  if (!el || prefersReducedMotion()) { swap(); return; }
+  // A new choice replaces the pending destination, including during the dissolve.
+  activeTransition = gsap.timeline({ onComplete: () => { activeTransition = undefined; } })
+    .set(el, { visibility: 'visible' })
+    .to(el, { '--v': 1, duration: 0.16, ease: 'sine.out' })
+    .add(swap)
+    .to(el, { '--v': 0, duration: 0.3, ease: 'sine.out' })
     .set(el, { visibility: 'hidden' });
 }
 
@@ -30,11 +35,16 @@ export function TransitionLink({ to, children, className, ...rest }: { to: strin
   const [loc, navigate] = useLocation();
   const click = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return;
+    const [destination, fragment] = to.split('#');
+    // Let the shared anchor handler scroll same-page sections, including Contact.
+    if (fragment && (destination || '/') === loc) { cancelTransition(); return; }
     e.preventDefault();
-    if (to === loc) { window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); return; }
+    if (to === loc) { cancelTransition(); window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); return; }
     const [path, hash] = to.split('#');
-    if (hash) pendingSection = `#${hash}`;
-    runTransition(() => navigate(hash ? path || '/' : to));
+    runTransition(() => {
+      pendingSection = hash ? `#${hash}` : null;
+      navigate(hash ? path || '/' : to);
+    });
   };
   return <a href={to} onClick={click} className={className} {...rest}>{children}</a>;
 }

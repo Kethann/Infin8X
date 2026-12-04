@@ -1,3 +1,4 @@
+import { TransitionLink } from '../components/PageTransition';
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -265,7 +266,7 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
         <p className="hero__summary script-copy" data-reveal>{brand.servicesLine}</p>
         <div className="hero__ctas" data-reveal>
           <a className="btn btn--primary" href="#contact">{brand.projectCta}<span className="btn__chip" aria-hidden="true"><Icon name="arrow" size={15} /></span></a>
-          <a className="btn btn--ghost" href="#projects">{brand.workCta}<span className="btn__chip" aria-hidden="true"><Icon name="down" size={15} /></span></a>
+          <TransitionLink className="btn btn--ghost" to="/work">{brand.workCta}<span className="btn__chip" aria-hidden="true"><Icon name="down" size={15} /></span></TransitionLink>
         </div>
       </div>
     </section>

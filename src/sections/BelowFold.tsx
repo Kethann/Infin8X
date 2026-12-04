@@ -1,7 +1,6 @@
 import { About } from './About';
 import { Services } from './Services';
 import { Process } from './Process';
-import { Projects } from './Projects';
 import { Contact } from './Contact';
 import '../styles/studio.css';
 
@@ -10,4 +9,4 @@ import '../styles/studio.css';
  * Order follows the story and the spectrum (see `chapters` in content/sections.ts):
  * who we are → what we make → how → proof → your idea. Skills has its own page (/skills).
  */
-export const SECTIONS = [About, Services, Process, Projects, Contact];
+export const SECTIONS = [About, Services, Process, Contact];

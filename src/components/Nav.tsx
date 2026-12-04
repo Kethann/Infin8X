@@ -3,6 +3,7 @@ import { nav, navCta, brand, chapterHref } from '../content/site';
 import { chapters } from '../content/sections';
 import { BrandWordmark } from './BrandWordmark';
 import { Icon } from './Icon';
+import { useLocation } from 'wouter';
 import { TransitionLink } from './PageTransition';
 import { useChapters, onProgress } from '../lib/chapters';
 
@@ -22,7 +23,9 @@ export function Nav({ home }: { home: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   // on the home page the hero already shows the logo and wordmark, so the bar's wordmark waits until the hero has gone
   const [inHero, setInHero] = useState(home);
-  const { id: active, accent } = useChapters();
+  const { id: chapterActive, accent } = useChapters();
+  const [location] = useLocation();
+  const active = location.startsWith('/work') || location.startsWith('/services/') ? 'projects' : location === '/skills' ? 'skills' : location === '/' && (!chapterActive || chapterActive === 'hero') ? 'home' : chapterActive;
   const barRef = useRef<HTMLDivElement>(null);
   // natural label widths (px) in the real font, so each capsule fits its own name: nothing clipped, no spare room
   const measureRef = useRef<HTMLSpanElement>(null);
@@ -125,7 +128,7 @@ export function Nav({ home }: { home: boolean }) {
 
       <div id="mobile-menu" className="nav__sheet" hidden={!open}>
         <ol>
-          {chapters.map((c, i) => (
+          {[{ id: 'home', label: 'Home', accent: 'blue' }, ...chapters].map((c, i) => (
             <li key={c.id} style={{ '--i': i, '--k': `var(--s-${c.accent})` } as CSSProperties}>
               <Go to={href(chapterHref(c.id))} aria-current={active === c.id ? 'location' : undefined} onClickCapture={() => setOpen(false)}>
                 <span className="nav__sheet-chip" aria-hidden="true"><Icon name={`nav-${c.id}`} size={15} /></span>

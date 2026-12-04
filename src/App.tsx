@@ -4,7 +4,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { Home } from './pages/Home';
-import { CaseStudy } from './pages/CaseStudy';
+import { WorkPage } from './pages/WorkPage';
+import { WorkDetail } from './pages/WorkDetail';
 import { DebugOverlay } from './pages/DebugOverlay';
 const SkillsPage = lazy(() => import('./pages/SkillsPage'));
 import { Nav } from './components/Nav';
@@ -55,7 +56,7 @@ function useSmoothScroll(reduced: boolean) {
         window.dispatchEvent(new Event('infin8x:skip-intro'));
         anchorFrame = requestAnimationFrame(() => {
         const instant = reduced || id === 'main';
-        if (scroll) scroll.scrollTo(target, { offset: -jumpRoom(target), immediate: instant, duration: 1.05 });
+        if (scroll) { scroll.resize(); scroll.scrollTo(target, { offset: -jumpRoom(target), immediate: instant, duration: 1.05 }); }
         else window.scrollTo({ top: target.getBoundingClientRect().top + scrollY - jumpRoom(target), behavior: instant ? 'auto' : 'smooth' });
         // keep the address bar clean: a leftover #section would make the next refresh skip the intro and jump there
         target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true });
@@ -172,7 +173,8 @@ export function App() {
   useChapterTracking(loc);
   useEffect(() => {
     // A route change cancels any remaining wheel momentum from the previous page.
-    lenis?.scrollTo(window.scrollY, { immediate: true, force: true });
+    window.scrollTo(0, 0);
+    lenis?.scrollTo(0, { immediate: true, force: true });
     if (isTouch()) document.documentElement.classList.add('touch');
     if (isLowEnd()) document.documentElement.classList.add('lowend');
     if (loc === '/') document.title = 'Infin8X: Turning ideas into digital reality';
@@ -183,10 +185,14 @@ export function App() {
       let raf = 0; const t0 = performance.now();
       const tryJump = () => {
         const el = document.querySelector<HTMLElement>(hash);
-        if (!el) { if (performance.now() - t0 < 8000) raf = requestAnimationFrame(tryJump); return; }
+        if (!el || !document.querySelector('.home__sections.is-ready')) { if (performance.now() - t0 < 8000) raf = requestAnimationFrame(tryJump); return; }
         window.dispatchEvent(new Event('infin8x:skip-intro'));
         raf = requestAnimationFrame(() => {
-          if (lenis) lenis.scrollTo(el, { immediate: true, force: true, offset: -jumpRoom(el) }); else el.scrollIntoView();
+          // The complete Home layout must update Lenis's cached limits before a deep jump.
+          lenis?.resize();
+          if (lenis) lenis.scrollTo(el, { immediate: true, force: true, offset: -jumpRoom(el) });
+          else window.scrollTo(0, el.getBoundingClientRect().top + scrollY - jumpRoom(el));
+          el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true });
           history.replaceState(null, '', location.pathname + location.search);
         });
       };
@@ -199,13 +205,15 @@ export function App() {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <PrismFlow home={home} />
+      <PrismFlow key={loc} home={home} />
       <Nav home={home} />
       <main id="main" tabIndex={-1}>
         <Switch>
           <Route path="/" component={Home} />
           <Route path="/skills"><Suspense fallback={<div className="skills-page" />}><SkillsPage /></Suspense></Route>
-          <Route path="/work/:slug">{(p) => <CaseStudy key={p.slug} slug={p.slug} />}</Route>
+          <Route path="/work"><WorkPage /></Route>
+          <Route path="/services/:service">{(p) => <WorkPage key={p.service} service={p.service} />}</Route>
+          <Route path="/work/:slug">{(p) => <WorkDetail key={p.slug} slug={p.slug} />}</Route>
           <Route><section className="section page case"><h1>Page not found</h1><a className="link-arrow" href="/">← Back home</a></section></Route>
         </Switch>
       </main>

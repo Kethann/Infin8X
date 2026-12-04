@@ -141,7 +141,7 @@ export function Skills() {
 
         <div className="skills__footer" data-reveal>
           <p>{copy.footer}</p>
-          <TransitionLink to="/#projects">{copy.footerLink} <Icon name="arrow" size={14} /></TransitionLink>
+          <TransitionLink to="/work">{copy.footerLink} <Icon name="arrow" size={14} /></TransitionLink>
         </div>
       </div>
     </section>
