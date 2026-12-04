@@ -69,7 +69,7 @@ for (const project of workDetails) {
   const motion = project.services.includes('motion-branding');
   project.cover = `/work/captures/${id}-${motion ? 'intro' : 'desktop'}.webp`;
   project.media = motion ? [
-    { src: `/work/captures/${id}-intro.webp`, label: 'Opening frame', caption: 'A frame from the original website opening. Play the recording above to see the sequence in context.' },
+    { src: `/work/captures/${id}-intro.webp`, label: 'Opening frame', caption: 'A frame from the original website opening. Open the live project to experience the complete introduction.' },
     { src: `/work/captures/${id}-desktop.webp`, label: 'Into the website', caption: 'The destination after the introduction: the identity continues into the live website.' },
   ] : [
     { src: `/work/captures/${id}-desktop.webp`, label: 'Desktop experience', caption: project.sections[0].text },
@@ -77,8 +77,7 @@ for (const project of workDetails) {
     { src: `/work/captures/${id}-mobile.webp`, label: 'On a smaller screen', caption: 'The same live project at a 390px phone viewport. Layout and navigation adapt to the available space.', mobile: true },
   ];
   if (motion) {
-    project.recording = `/work/captures/${id}-intro.mp4?v=20261204-smooth60`;
-    project.sections[2] = { title: 'Watch the real sequence', text: 'Captured from the original public website and edited into a short showcase. Loading pauses are trimmed and animation timing is accelerated so the opening and finished identity stay in view. Pause, scrub or replay to inspect the details.' };
+    project.sections[2] = { title: 'Experience the introduction', text: 'The screenshots document the original opening and finished website. Open the live project to see its introduction in context.' };
   }
 }
 
@@ -130,7 +129,7 @@ staff.sections = [
 
 
 // Kaaya's welcome doors and logo reveal are two stages of the same entrance.
-// The full recording must include the logo card before the customer menu appears.
+// Keep all three entrance stages in the screenshot showcase.
 const kaayaIntro = workDetails.find(p => p.slug === 'kaaya-cafe-intro')!;
 kaayaIntro.name = 'Kaaya Café — welcome & logo reveal';
 kaayaIntro.summary = 'A hanging Welcome sign, café doors opening, then the Kaaya logo reveal before the menu.';
@@ -143,6 +142,6 @@ kaayaIntro.media = [
 kaayaIntro.sections = [
  {title:'The welcome is the doorway',text:'This is a café arrival sequence. It begins with a Welcome board on the meeting line of two burgundy doors. The doors open outward to bring the visitor into the brand scene.'},
  {title:'The logo reveal follows through',text:'Behind the doors, the Kaaya mark and lettering resolve into the central logo card. The welcome copy then appears underneath. The logo animation and opening doors share the entrance timeline.'},
- {title:'From the identity into the menu',text:'The entrance clears to the customer menu after the logo card. The recording includes the doors opening, the completed logo and the transition into ordering; pause it to compare the three stages below.'},
+ {title:'From the identity into the menu',text:'The entrance clears to the customer menu after the logo card. The screenshots show the welcome doors, opening motion and completed logo. Open the live project to experience the entrance into the menu.'},
 ];
 workDetails.find(p => p.slug === 'kaaya-cafe')!.sections[2] = {title:'A welcome before the menu',text:'Visitors first see the café’s Welcome board and doors. As the doors open, the Kaaya logo resolves on a central card, followed by “Your table is ready”. The entrance then clears to the menu.'};
