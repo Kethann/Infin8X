@@ -127,6 +127,10 @@ export const work = {
   emptyLink: 'View all projects',
   galleryHint: 'Pick one and have a look around.',
   projectLink: 'View project',
+  liveLink: 'Visit live site',
+  previous: 'Previous project',
+  next: 'Next project',
+  allLink: 'See all work',
   accent: 'magenta' as Accent,
 };
 

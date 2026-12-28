@@ -17,6 +17,7 @@
  */
 import * as THREE from 'three';
 import { createFloatingLogos } from './floatingLogos';
+import { warmShaders } from './warmShaders';
 
 export interface LightFieldHandle { setProgress(p: number, scrollY: number): void; setVisible(v: number): void; setDim(d: number): void; setAccent(hex: string): void; dispose(): void }
 
@@ -550,7 +551,7 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
 
   // low: ~30 fps is plenty for slow light and halves the GPU work on phones and tablets
   const minFrame = high ? 0 : 1000 / 30 - 2;
-  let slow = 0, fresh = true;
+  let slow = 0, fresh = true, ready = false, disposed = false;
   const near = (a: number, b: number, e: number) => Math.abs(a - b) < e;
   const frame = (now: number) => {
     raf = 0;
@@ -582,9 +583,15 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
     if (!settled) raf = requestAnimationFrame(frame);
   };
   /** Draw at least once and keep going until every eased value has settled. */
-  const wake = () => { if (raf || lost || document.hidden) return; last = performance.now() - 1000; fresh = true; raf = requestAnimationFrame(frame); };
+  const wake = () => { if (!ready || raf || lost || document.hidden) return; last = performance.now() - 1000; fresh = true; raf = requestAnimationFrame(frame); };
 
-  resize(); wake();
+  // every shader first (the floating logos' too, though they only appear after some scrolling), then the first frame:
+  // built at first use, they would freeze the page while it is being scrolled
+  resize();
+  const pass = (material: THREE.Material, target: THREE.WebGLRenderTarget) => ({ scene: passScene, camera: oCam, target, before: () => { passQuad.material = material as THREE.ShaderMaterial; } });
+  warmShaders(renderer, [{ scene, camera, target: rt }, pass(brightMat, bloomA), pass(blurMat, bloomB),
+    { scene: post, camera: oCam, target: null }, { scene: overlay, camera: oCam, target: null }])
+    .catch(() => {}).then(() => { if (!disposed) { ready = true; wake(); } });
   const onSize = () => { resize(); wake(); };
   addEventListener('resize', onSize);
   const onVis = () => { if (!document.hidden) wake(); };
@@ -603,7 +610,7 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
     setDim(d) { dimT = Math.max(d, 0.45); wake(); },
     setAccent(hex) { try { accentT.set(hex.trim() || '#4D7CFF'); wake(); } catch { /* ignore bad colour */ } },
     dispose() {
-      cancelAnimationFrame(raf);
+      disposed = true; lost = true; cancelAnimationFrame(raf);
       removeEventListener('resize', onSize); canvas.removeEventListener('webglcontextlost', onLost);
       document.removeEventListener('visibilitychange', onVis);
       envTex.dispose(); rt.dispose(); dofMat.dispose(); dofQuad.geometry.dispose(); bloomA.dispose(); bloomB.dispose(); brightMat.dispose(); blurMat.dispose(); passQuad.geometry.dispose();

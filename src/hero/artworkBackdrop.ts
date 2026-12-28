@@ -4,10 +4,11 @@ import { addColourFlow } from './colourFlow';
 import { isTouch } from '../lib/env';
 import { loadRoundedRibbon } from './roundedRibbon';
 import { createAuroraCurtain } from './auroraCurtain';
+import { warmShaders } from '../three/warmShaders';
 import formationPath from '../brand/formationPath.json';
 
 /** Rounded solid ribbons preserve the source outline and share pigment across every side. */
-export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: boolean, stage: HTMLElement) {
+export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: boolean, stage: HTMLElement, onLoaded?: () => void) {
   // Limited hardware gets the same intro story at a smaller rendering cost, including phones that report only 2 GB.
   const nav = navigator as Navigator & { deviceMemory?: number };
   const constrained = (nav.hardwareConcurrency ?? 8) <= 2 || (nav.deviceMemory ?? 8) <= 2;
@@ -24,32 +25,40 @@ export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: 
   const resources: {dispose():void}[] = [environment, aurora];
   const dispose = () => { resources.forEach(r=>r.dispose()); renderer.dispose(); };
   try {
-    const texture = await new THREE.TextureLoader().loadAsync('/brand/ribbon-pigment-front.webp');
+    // everything is requested at once: one after another, a first visit could miss the intro's time limit
+    const image=(name:string) => new THREE.TextureLoader().loadAsync(`/brand/${name}`);
+    const sides=['front','rear'];
+    const [[texture,rearTexture],[geometry,rearGeometry],flowMaps,phaseMaps,formationMaps]=await Promise.all([
+      Promise.all(sides.map(side=>image(`ribbon-pigment-${side}.webp`))),
+      Promise.all([loadRoundedRibbon('front'),loadRoundedRibbon('rear')]),
+      Promise.all(sides.map(side=>image(`colour-flow-${side}.png`))),
+      Promise.all(sides.map(side=>image(`colour-phase-${side}.png`))),
+      Promise.all(sides.map(side=>image(`formation-field-${side}.png`))),
+    ]);
+    onLoaded?.();
     texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     resources.push(texture);
-    const geometry=await loadRoundedRibbon('front'); resources.push(geometry);
-    const rearGeometry=await loadRoundedRibbon('rear'); resources.push(rearGeometry);
+    resources.push(geometry,rearGeometry);
     // One soft dielectric material covers the face, curved shoulders and back.
     // No metallic side band, separate bevel, or normal-map highlight strip.
     const face=new THREE.MeshPhysicalMaterial({map:texture, color:0xffffff, metalness:0,
       roughness:0.34, clearcoat:0.3, clearcoatRoughness:0.32, envMapIntensity:0.65,
       ior:1.42, specularIntensity:0.7});
     resources.push(face);
-    const rearTexture=await new THREE.TextureLoader().loadAsync('/brand/ribbon-pigment-rear.webp');
     rearTexture.colorSpace=THREE.SRGBColorSpace; rearTexture.anisotropy=texture.anisotropy;
     const rearFace=face.clone(); rearFace.map=rearTexture;
     resources.push(rearFace,rearTexture);
     const fields: THREE.Texture[]=[], phases: THREE.Texture[]=[], formations: THREE.Texture[]=[];
-    for (const name of ['front','rear']) {
-      const field=await new THREE.TextureLoader().loadAsync(`/brand/colour-flow-${name}.png`);
+    for (const side of [0,1]) {
+      const field=flowMaps[side];
       field.colorSpace=THREE.NoColorSpace; field.generateMipmaps=false;
       field.minFilter=THREE.LinearFilter; field.magFilter=THREE.LinearFilter;
       resources.push(field); fields.push(field);
-      const phase=await new THREE.TextureLoader().loadAsync(`/brand/colour-phase-${name}.png`);
+      const phase=phaseMaps[side];
       phase.colorSpace=THREE.NoColorSpace;phase.generateMipmaps=false;
       phase.minFilter=THREE.LinearFilter;phase.magFilter=THREE.LinearFilter;
       resources.push(phase);phases.push(phase);
-      const formation=await new THREE.TextureLoader().loadAsync(`/brand/formation-field-${name}.png`);
+      const formation=formationMaps[side];
       formation.colorSpace=THREE.NoColorSpace; formation.generateMipmaps=false;
       formation.minFilter=THREE.LinearFilter; formation.magFilter=THREE.LinearFilter;
       resources.push(formation); formations.push(formation);
@@ -191,7 +200,10 @@ export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: 
       renderer.render(scene,camera);
     };
     resize();
-    try { await renderer.compileAsync(scene,camera); await renderer.compileAsync(aurora.scene,aurora.camera); } catch { renderer.compile(scene,camera); renderer.compile(aurora.scene,aurora.camera); }
+    // The logo is drawn twice (floor reflection, then screen), see-through while it forms and solid once it has: four
+    // programs. All are ready before the intro starts, or they would be built (and freeze the page) half-way through it.
+    const logoAs = (transparent:boolean) => [aurora.reflection,null].map(target => ({scene,camera,target,before:() => { face.transparent=rearFace.transparent=transparent; }}));
+    await warmShaders(renderer,[...(reduced ? [] : logoAs(true)),...logoAs(false),...aurora.passes]);
     return {state,orientation,water,scroll,absorptionTarget,formationTarget,beginRotation,rotate,resetRotation,resize,render,dispose};
   } catch(error) { dispose(); throw error; }
 }

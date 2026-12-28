@@ -262,6 +262,8 @@
 .svc .scene *, .svc .scene *::before, .svc .scene *::after { animation-play-state: paused; }
 .svc:is(:hover, :focus-within) .scene *, .svc:is(:hover, :focus-within) .scene *::before, .svc:is(:hover, :focus-within) .scene *::after,
 .svc-grid[data-play] .scene *, .svc-grid[data-play] .scene *::before, .svc-grid[data-play] .scene *::after { animation-play-state: running; }
+/* nothing plays while the cards are out of view (usePauseAway.ts) */
+[data-away] .scene *, [data-away] .scene *::before, [data-away] .scene *::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { .scene *, .scene *::before { animation: none !important; } }
 .lowend .scene * { animation: none !important; }
 
@@ -467,46 +469,44 @@
   /* not sticky: the list beside it is as tall as the screen, and the details row sits under both */
   .reel__stage { position: relative; }
   .reel__info .reel__summary { min-height: 3.4em; }
-  /* the split screen: one 16:10 glass frame split 2×2; the hovered tile's column and row widen 3:1 */
-  .reel__split { display: grid; overflow: hidden; min-width: 0; gap: 6px; padding: 8px; border-radius: 22px; aspect-ratio: 16 / 10;
-    grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
-    transition: grid-template-columns .55s cubic-bezier(.2, .8, .2, 1), grid-template-rows .55s cubic-bezier(.2, .8, .2, 1); }
-  .reel__slice { position: relative; display: block; min-width: 0; min-height: 0; overflow: hidden; border-radius: 12px; isolation: isolate;
-    container: slice / size; background: rgba(4,7,14,.7); }
-  /* every tile is filled edge to edge by the version of its site that suits its shape (like resizing a browser) */
-  .reel__slice-view { position: absolute; inset: 0; display: block; }
-  .reel__slice-view .project-study { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
-  /* the desktop shot is the base and never fades; the other versions are overlays that fade in over it */
-  .reel__slice-view .project-study > img[class], .reel__slice-view .project-study > .cover__fit { position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-    object-fit: cover; object-position: 50% 0; opacity: 0; transition: opacity .35s var(--ease-out); }
-  .reel__slice-view .project-study > img.cover__desk { opacity: 1; transition: none; }
-  .reel__slice-view .project-study > img.cover__tab, .reel__slice-view .project-study > img.cover__mob { object-position: 50% 50%; }
-  /* the fitted desktop screen (for very wide strips) carries its own blurred backdrop, so it is opaque edge to edge */
-  .reel__slice-view .project-study > .cover__fit { overflow: hidden; background: #04070e; }
-  .reel__slice-view .cover__fit::before { content: ''; position: absolute; inset: -12%; background: var(--cover-bg, none) center / cover no-repeat;
-    filter: blur(16px) brightness(.45) saturate(1.2); }
-  .reel__slice-view .cover__fit > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 50%; }
-  /* design studies (no captures) cover the tile, centred */
-  .reel__slice-view .project-study__scene { position: absolute; left: 50%; top: 50%; width: max(100cqw, 128cqh); height: auto; aspect-ratio: 640 / 500; transform: translate(-50%, -50%); transition: width .45s var(--ease-out); }
-  .reel__slice-view .cover__caption { display: none; }
-  /* the tile's shape picks the version, like resizing a browser */
-  @container slice (min-aspect-ratio: 11 / 5) {
-    .reel__slice-view .project-study > .cover__fit { opacity: 1; }
-    .reel__slice-view .project-study__scene { width: min(100cqw, 128cqh); }
-  }
-  @container slice (max-aspect-ratio: 5 / 4) { .reel__slice-view .project-study > img.cover__tab { opacity: 1; } }
-  @container slice (max-aspect-ratio: 13 / 20) { .reel__slice-view .project-study > img.cover__mob { opacity: 1; } }
-  .reel__slice::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); background: rgba(3,6,14,0); transition: background .45s, box-shadow .45s; }
-  .reel__split.has-focus .reel__slice:not(.is-open)::after { background: rgba(3,6,14,.45); }
-  .reel__slice.is-open::after { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 40px -18px var(--c); }
-  .reel__slice-tag { position: absolute; z-index: 1; left: 10px; bottom: 8px; padding: 6px 10px 5px; border-radius: 999px;
+  /* the split screen: one 16:10 glass frame. WorkReel.tsx places the tiles and their screenshots each frame;
+     everything here that changes is opacity or transform */
+  .reel__split { position: relative; overflow: hidden; min-width: 0; border-radius: 22px; aspect-ratio: 16 / 10; contain: layout paint; }
+  .reel__slice { position: absolute; left: 0; top: 0; display: block; overflow: hidden; border-radius: 12px; contain: strict; will-change: transform;
+    background: #070b14; -webkit-tap-highlight-color: transparent; }
+  .reel__slice-view { position: absolute; inset: 0; display: block; transition: transform .45s var(--ease-out); }
+  .reel__slice:active .reel__slice-view { transform: scale(1.012); transition-duration: .16s; }
+  /* the desktop shot is the base and never fades; the tablet and phone captures dissolve in over it */
+  .reel__slice-view > img { position: absolute; left: 0; top: 0; display: block; max-width: none; transform-origin: 0 0; will-change: transform; user-select: none; }
+  .reel__slice-view > img:not([data-shot='desk']) { opacity: 0; transition: opacity .6s ease; }
+  .reel__slice[data-fit='tab'] img[data-shot='tab'], .reel__slice[data-fit='mob'] img[data-shot='mob'] { opacity: 1; }
+  /* shade over the resting tiles, coloured rim on the open one */
+  .reel__slice::before, .reel__slice::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
+  .reel__slice::before { background: rgba(3,6,14,.4); }
+  .reel__slice::after { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 40px -18px var(--c); }
+  .reel__split.has-focus .reel__slice:not(.is-open)::before, .reel__slice.is-open::after { opacity: 1; }
+  .reel__slice:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  .reel__slice-tag { position: absolute; z-index: 2; left: 10px; bottom: 8px; padding: 6px 10px 5px; border-radius: 999px;
     font: 400 .9375rem/1 var(--font-label); letter-spacing: .14em; text-transform: uppercase; color: #eef2fa;
-    background: rgba(6,10,20,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    background: rgba(6,10,20,.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
   /* the selected project under the screen, aligned to its edges: name and discipline | summary, tags, the way in */
   /* a full-width row under both: the name under the list, the details under the screen (same columns) */
-  .reel__info { grid-column: 1; position: relative; display: grid; gap: 26px;
-    align-content: center; align-self: stretch; margin-top: 0; padding: 28px 0; animation: reel-info .7s var(--ease-out) both; }
+  .reel__infos { grid-column: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; align-self: stretch; min-width: 0; }
+  .reel__nav { grid-row: 2; display: flex; gap: 8px; padding-bottom: 6px; }
+  .reel__nav button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #dfe6f2; background: rgba(255,255,255,.05);
+    box-shadow: inset 0 0 0 1px rgba(221,234,255,.16); transition: background .3s, box-shadow .3s, transform .35s var(--ease-out); }
+  .reel__nav button:hover { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(221,234,255,.34); }
+  .reel__nav button:active { transform: scale(.94); }
+  .reel__nav .icon { transform: rotate(-90deg); }
+  .reel__nav button:first-child .icon { transform: rotate(90deg); }
+  .reel__ctas { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 10px; }
+  .reel__ctas .reel__cta { min-height: 44px; margin-top: 0; }
+  .reel__cta--quiet { color: #b8c2d2; text-decoration: underline; text-decoration-color: rgba(184,194,210,.35); text-underline-offset: 5px; }
+  .reel__cta--quiet:hover { color: #fff; }
+  .reel__info { grid-area: 1 / 1; min-width: 0; position: relative; display: grid; gap: 26px;
+    align-content: center; margin-top: 0; padding: 28px 0; opacity: 0; visibility: hidden; transform: translate3d(0, 10px, 0);
+    transition: opacity .3s ease, transform 0s .3s, visibility 0s .3s; }
+  .reel__info.is-current { opacity: 1; visibility: visible; transform: none; transition: opacity .55s ease .18s, transform .8s var(--ease-out) .18s, visibility 0s .18s; }
   .reel__info::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
     background: linear-gradient(90deg, color-mix(in srgb, var(--c) 80%, #fff), color-mix(in srgb, var(--c) 30%, transparent) 45%, rgba(204,218,240,.1)); }
   .reel__head { min-width: 0; }
@@ -517,9 +517,10 @@
   .reel__body { min-width: 0; padding-top: 2px; }
   .reel__info .reel__summary { max-width: 52ch; margin-bottom: 14px; font: 400 .9375rem/1.65 var(--font-read); color: #b8c2d2; }
   .reel__cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 16px; font-size: .875rem; color: #eef2f7; }
+  .reel__cta .icon { transition: transform .4s var(--ease-out); }
   .reel__cta:hover .icon { transform: translate(2px, -2px); }
+  .reel__cta:active { opacity: .75; }
 }
-@keyframes reel-info { from { opacity: 0; transform: translateY(10px); filter: blur(4px); } }
 /* A composed, scattered gallery on phones and tablets. The offsets are fixed: nothing reshuffles under a finger.
    Only the image frames rotate; labels and the full link hit areas stay upright, with a natural reading order. */
 @media (max-width: 959px) {
@@ -537,6 +538,8 @@
   .work-gallery__item:nth-child(4n + 2) { --tilt: 3deg; --frame-ratio: 6 / 5; grid-column: 2; margin-top: clamp(32px, 7vw, 52px); }
   .work-gallery__item:nth-child(4n + 3) { --tilt: -3deg; --frame-ratio: 6 / 5; grid-column: 1; grid-row: 3; margin-right: 6px; align-self: end; }
   .work-gallery__item:nth-child(4n + 4) { --tilt: 2deg; --frame-ratio: 1; grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+  /* a project left alone on the last row takes the full width instead of leaving a gap beside it */
+  .work-gallery__item:nth-child(4n + 1):last-child { --tilt: -1.5deg; --frame-ratio: 16 / 10; grid-column: 1 / -1; grid-row: auto; margin-top: 8px; }
   .work-gallery__link { display: flex; flex-direction: column; gap: 16px; min-width: 0; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
   .work-gallery__link:focus-visible { outline: 2px solid #fff; outline-offset: 8px; }
   .work-gallery__frame { position: relative; padding: 5px; border: 1px solid color-mix(in srgb, var(--c) 25%, #384354);
@@ -567,6 +570,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .work-gallery__frame { transition: none; } }
 @media (forced-colors: active) { .work-gallery__frame, .work-gallery__open { border-color: CanvasText; } }
+.work__all { display: flex; justify-content: center; margin-top: clamp(24px, 3vw, 36px); }
 .work__empty { padding: 56px 0; }
 .work__empty h3 { font: 400 1.75rem var(--font-display); }
 .work__empty button { margin-top: 18px; min-height: 44px; border-bottom: 1px solid #77859a; font-size: .875rem; }
@@ -846,7 +850,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .about__ray::after, .reel__index > li.is-active::after, .about__node { animation: none; }
-  .svc__beam, .reel__split, .reel__slice::after, .reel__name, .reel__link::before, .reel__slice-view .project-study > img, .field > i { transition: none; }
+  .svc__beam, .reel__slice::before, .reel__slice::after, .reel__slice-view, .reel__slice-view > img, .reel__info, .reel__info.is-current, .reel__name, .reel__link::before, .field > i { transition: none; }
   .reel__link::after { animation: none !important; }
 }
 @media (pointer: coarse) { .work__filters button, .skills__filters button, .choice__opt span { min-height: 44px; } }

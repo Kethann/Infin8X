@@ -13,7 +13,7 @@ export function AppDock() {
     if (!node) return;
     const observer = new ResizeObserver(([entry]) => {
       const space = (entry.contentRect.width - 24) / Math.max(apps.length, 1);
-      setDensity(space < 125 ? 'icons' : space < 210 ? 'compact' : 'roomy');
+      setDensity(space < 110 ? 'icons' : space < 200 ? 'compact' : space < 320 ? 'cosy' : 'roomy');
     });
     observer.observe(node);
     return () => observer.disconnect();
@@ -36,7 +36,6 @@ export function AppDock() {
           <button type="button" className="app-dock__item" aria-label={`Explore ${app.name}`} aria-haspopup="dialog" onClick={() => setSelected(app)}>
             <img src={app.logo} alt="" width={72} height={72} />
             <span className="app-dock__name">{app.name}</span>
-            <span className="app-dock__tooltip" aria-hidden="true">{app.name}</span>
           </button>
         </li>)}
       </ul>

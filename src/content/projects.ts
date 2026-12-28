@@ -46,6 +46,10 @@ export const projects: Project[] = [
     outcome: '[PLACEHOLDER: outcome]', tags: ['Portfolio', 'Motion', 'Development'], cover: '/work/kethan.webp', coverMobile: '/work/kethan-mobile.webp', coverTablet: '/work/kethan-tablet.webp', status: '[CONFIRM public / permission]',
     idea: 'One home for graphic design, UI/UX, full-stack and robotics work.', delivered: '[PLACEHOLDER: delivered result]',
     timeline: tl('[PLACEHOLDER]', '[PLACEHOLDER]', '[PLACEHOLDER]'), url: 'https://kethan.pages.dev/' },
+  { summary: 'A web app that gives photo studios live event galleries, selfie search and printed albums that play video.', slug: 'shothut', name: 'ShotHut', discipline: 'Photo studio platform', title: 'ShotHut — Photo studio platform', category: 'Web', accent: 'violet',
+    outcome: '[PLACEHOLDER: outcome]', tags: ['Photo galleries', 'Web app', 'AR albums'], cover: '/work/shothut.webp', coverMobile: '/work/shothut-mobile.webp', coverTablet: '/work/shothut-tablet.webp', status: '[CONFIRM public / permission]',
+    idea: 'Give photo studios one place to share an event’s photos under their own name.', delivered: '[PLACEHOLDER: delivered result]',
+    timeline: tl('[PLACEHOLDER]', '[PLACEHOLDER]', '[PLACEHOLDER]'), url: 'https://shothut.pages.dev/' },
 ];
 
 export const categories = ['All', 'Web', 'App'] as const;

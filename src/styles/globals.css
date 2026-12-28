@@ -44,7 +44,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 /* ---------- buttons ---------- */
 .btn { position: relative; display: inline-flex; align-items: center; gap: .5em; padding: .9em 1.5em; border-radius: 999px;
   min-height: 48px; justify-content: center; font: 700 .9375rem/1.2 var(--font-read); letter-spacing: .005em; white-space: nowrap;
-  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), background var(--dur-1); isolation: isolate; }
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), background var(--dur-1), scale .45s var(--ease-out); isolation: isolate; }
 .btn--primary { background: var(--c-text); color: var(--c-base); }
 .btn--primary::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; background: rgba(255,255,255,.15); z-index: -1; opacity: 0; filter: blur(12px); transition: opacity var(--dur-1); }
 .btn--primary:hover::before, .btn--primary:focus-visible::before { opacity: .7; }
@@ -57,6 +57,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 .btn:hover:not(:disabled) { transform: translateY(-2px); }
 
 .btn:disabled { cursor: wait; opacity: .65; }
+/* pressing: a small, quick dip that eases back out. `scale` is its own property, so hover and layout transforms are untouched */
+.nav__toggle, .chip__button, .app-popup__close, .service-link { transition: scale .45s var(--ease-out); }
+.btn:active:not(:disabled), .nav__cta:active, .nav__toggle:active, .nav__links a:active, .chip__button:active, .app-popup__close:active { scale: .965; transition-duration: .12s; }
+.service-link:active { scale: .99; transition-duration: .12s; }
 
 /* ---------- hero ---------- */
 .hero { --hero-mask: linear-gradient(180deg, #000 calc(100% - var(--hero-fade)), rgba(0,0,0,.78) calc(100% - var(--hero-fade) * .72), rgba(0,0,0,.42) calc(100% - var(--hero-fade) * .45), rgba(0,0,0,.14) calc(100% - var(--hero-fade) * .22), transparent); --hero-fade: clamp(110px, 24svh, 260px); -webkit-mask-image: var(--hero-mask); mask-image: var(--hero-mask); position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; background: #020611; isolation: isolate; }
@@ -256,7 +260,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
 }
 @keyframes cta-out-ne { 45% { transform: translate(140%, -140%); } 46% { transform: translate(-140%, 140%); } 100% { transform: none; } }
 @keyframes cta-out-s { 45% { transform: translateY(140%); } 46% { transform: translateY(-140%); } 100% { transform: none; } }
-.hero__ctas .btn:active { transform: translateY(0) scale(.97); transition-duration: .08s; }
+.hero__ctas .btn:active { transform: translateY(0); }
 .hero__ctas .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .hero--exact.hero--lite .hero__gl { display: none; }
 @media (min-width: 768px) and (orientation: portrait) {

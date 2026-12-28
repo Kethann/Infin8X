@@ -25,9 +25,9 @@ export function runTransition(swap: () => void) {
   // A new choice replaces the pending destination, including during the dissolve.
   activeTransition = gsap.timeline({ onComplete: () => { activeTransition = undefined; } })
     .set(el, { visibility: 'visible' })
-    .to(el, { '--v': 1, duration: 0.16, ease: 'sine.out' })
+    .to(el, { '--v': 1, duration: 0.2, ease: 'sine.inOut' })
     .add(swap)
-    .to(el, { '--v': 0, duration: 0.3, ease: 'sine.out' })
+    .to(el, { '--v': 0, duration: 0.42, ease: 'sine.inOut' })
     .set(el, { visibility: 'hidden' });
 }
 

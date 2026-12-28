@@ -10,25 +10,25 @@ interface State { id: string | null; accent: string; marks: Mark[] }
 const DEFAULT_ACCENT = '#3c6cff';
 let state: State = { id: null, accent: DEFAULT_ACCENT, marks: [] };
 const listeners = new Set<() => void>();
-const progressListeners = new Set<(p: number) => void>();
+const progressListeners = new Set<(p: number, y: number) => void>();
 let progress = 0;
 
 const emit = (next: Partial<State>) => { state = { ...state, ...next }; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useChapters = () => useSyncExternalStore(subscribe, () => state, () => state);
 /** Scroll progress is pushed straight to the DOM by subscribers (no React render per frame). */
-export function onProgress(fn: (p: number) => void) { progressListeners.add(fn); fn(progress); return () => { progressListeners.delete(fn); }; }
+export function onProgress(fn: (p: number, y: number) => void) { progressListeners.add(fn); fn(progress, scrollY); return () => { progressListeners.delete(fn); }; }
 
 const accentOf = (el: HTMLElement) => getComputedStyle(el).getPropertyValue('--section-accent').trim() || DEFAULT_ACCENT;
 
 /** Starts tracking; returns a cleanup. Call once per route. */
 export function trackChapters() {
-  let raf = 0, dirty = true, disposed = false, max = 1;
+  let raf = 0, dirty = true, disposed = false, max = 1, y = scrollY;
   let chapters: (Mark & { top: number; bottom: number })[] = [];
   const update = () => {
     raf = 0;
     if (disposed) return;
-    const y = scrollY, line = y + innerHeight * 0.45;
+    const line = y + innerHeight * 0.45;
     const next: Partial<State> = {};
     // Cache layout on resize/content changes. Ordinary scroll frames read only the scroll offset.
     if (dirty) {
@@ -42,13 +42,14 @@ export function trackChapters() {
       next.marks = chapters.map(({ id, label, accent, at }) => ({ id, label, accent, at }));
     }
     progress = Math.min(1, Math.max(0, y / max));
-    progressListeners.forEach((f) => f(progress));
+    progressListeners.forEach((f) => f(progress, y));
     const active = chapters.find(chapter => chapter.top <= line && chapter.bottom > line);
     const id = active?.id ?? null, accent = active?.accent ?? DEFAULT_ACCENT;
     if (id !== state.id || accent !== state.accent) Object.assign(next, { id, accent });
     if (Object.keys(next).length) emit(next);
   };
-  const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+  // read as the event arrives: once a style has been written, reading it makes the browser redo the page's styles
+  const onScroll = () => { y = scrollY; if (!raf) raf = requestAnimationFrame(update); };
   const measure = () => { if (!disposed) { dirty = true; onScroll(); } };
   const ro = new ResizeObserver(() => measure());
   ro.observe(document.body);

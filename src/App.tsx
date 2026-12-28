@@ -143,20 +143,35 @@ function useChapterTracking(key: string) {
 function useGlassLight(reduced: boolean) {
   useEffect(() => {
     if (reduced || isLowEnd() || isTouch()) return;
-    let raf = 0;
+    let raf = 0, dirty = true, y = scrollY;
+    let surfaces: { el: HTMLElement; top: number; height: number; fixed: boolean; last: string }[] = [];
     const tick = () => {
       raf = 0;
       if (document.hidden) return;
       const vh = innerHeight;
-      const surfaces = Array.from(document.querySelectorAll<HTMLElement>('.glass, .nav__bar'), el => ({ el, r: el.getBoundingClientRect() }));
-      surfaces.forEach(({ el, r }) => {
-        if (r.bottom < 0 || r.top > vh) return;
-        el.style.setProperty('--ly', ((r.top + r.height / 2) / vh).toFixed(3));
+      // positions are read when the page changes, not while it scrolls: a read on every frame forced the browser to
+      // work out the page's styles several times per frame
+      if (dirty) {
+        dirty = false;
+        surfaces = Array.from(document.querySelectorAll<HTMLElement>('.glass, .nav__bar'), el => {
+          const r = el.getBoundingClientRect(), fixed = !!el.closest('.nav, dialog');
+          return { el, top: fixed ? r.top : r.top + y, height: r.height, fixed, last: '' };
+        });
+      }
+      surfaces.forEach((s) => {
+        const top = s.fixed ? s.top : s.top - y;
+        if (top + s.height < 0 || top > vh) return;
+        const ly = ((top + s.height / 2) / vh).toFixed(2);
+        if (ly !== s.last) { s.last = ly; s.el.style.setProperty('--ly', ly); }
       });
     };
-    const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    addEventListener('scroll', on, { passive: true }); addEventListener('resize', on); on();
-    return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
+    // the scroll offset is read as the event arrives, before anything writes styles in this frame
+    const on = () => { y = scrollY; if (!raf) raf = requestAnimationFrame(tick); };
+    const measure = () => { dirty = true; on(); };
+    const ro = new ResizeObserver(measure); ro.observe(document.body);
+    const mo = new MutationObserver(measure); mo.observe(document.getElementById('main') ?? document.body, { childList: true, subtree: true });
+    addEventListener('scroll', on, { passive: true }); addEventListener('resize', measure); on();
+    return () => { ro.disconnect(); mo.disconnect(); removeEventListener('scroll', on); removeEventListener('resize', measure); cancelAnimationFrame(raf); };
   }, [reduced]);
 }
 

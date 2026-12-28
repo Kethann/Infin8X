@@ -1,10 +1,10 @@
 # Work and service pages
 
-/work lists eleven projects, with five service routes under /services/. Each project opens /work/:slug. Content and captions live in src/content/workDetails.ts; layouts live in src/pages/WorkPage.tsx, src/pages/WorkDetail.tsx and src/styles/work-pages.css.
+/work lists twelve projects, with five service routes under /services/. Each project opens /work/:slug. Content and captions live in src/content/workDetails.ts; layouts live in src/pages/WorkPage.tsx, src/pages/WorkDetail.tsx and src/styles/work-pages.css.
 
 ## Media provenance
 
-- Website screenshots: captured from the original public Kaaya, Dolly, UC8 and KA sites at 1280px desktop and 390px phone widths. Stored as compressed WebP in public/work/captures.
+- Website screenshots: captured from the original public Kaaya, Dolly, UC8, KA and ShotHut sites at 1280px desktop and 390px phone widths. Stored as compressed WebP in public/work/captures.
 - Introductions: screenshot showcases and links to the original live projects. Embedded intro videos were removed at the owner’s request; replacement recordings will be prepared on another PC.
 - Panda: original KA portfolio and actual assistant welcome interface. Capture did not submit a chat message or verify backend answers.
 - OnSite: screenshots from the original Android app's built-in Demo, running in a read-only emulator. Worker records are sample data. Stored sample timestamps appear as offline; map tiles did not load. Captions explain these limits.

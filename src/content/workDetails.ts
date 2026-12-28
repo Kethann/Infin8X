@@ -5,7 +5,7 @@ export type WorkDetail = {
   services: string[]; type: string; media?: { src: string; label: string; caption: string; mobile?: boolean }[]; recording?: string; demoUrl?: string; sample?: boolean; sections: { title: string; text: string }[];
 };
 export const serviceCopy: Record<string, { title: string; intro: string }> = {
-  websites: { title: 'Websites & web apps', intro: 'Four different identities, built for the web. Explore the purpose, design and experience behind each project.' },
+  websites: { title: 'Websites & web apps', intro: 'Five different identities, built for the web. Explore the purpose, design and experience behind each project.' },
   apps: { title: 'Apps & software', intro: 'Software built around daily tasks. See how OnSite separates the owner’s controls from the worker’s attendance experience.' },
   dashboards: { title: 'Dashboards', intro: 'What people can see, change and manage. A closer look at the staff controls in Kaaya and the owner tools in OnSite.' },
   'ai-automation': { title: 'AI & automation', intro: 'Our panda chatbot brings a character into the assistant experience, with animation as part of its personality.' },
@@ -28,6 +28,10 @@ export const workDetails: WorkDetail[] = [
     {title:'The portfolio',text:'Graphic design, UI/UX and full-stack applications share one home, alongside film publicity and brand work.'},
     {title:'The introduction',text:'The site opens on the KA mark with a crystal-like lighting treatment. The logo animation introduces the portfolio’s visual direction.'},
     {title:'The panda assistant',text:'The KA project includes the panda chatbot and its character animations. Explore the assistant through its dedicated AI & automation project page.'}] },
+  { slug:'shothut', name:'ShotHut', type:'Photo studio platform', services:['websites'], cover:'/work/shothut.webp', url:'https://shothut.pages.dev/', summary:'Live photo galleries, selfie search and printed albums that play video, all under a studio’s own name.', sections:[
+    {title:'Made for photo studios',text:'ShotHut opens with a sample celebration: photos arrive in a live gallery, a selfie finds the guest’s own pictures, and those become their gallery. Visitors can step through it or play the whole story.'},
+    {title:'From a scan to a gallery',text:'Photos go from the camera to the guests’ gallery during the event. Guests scan a QR code and it opens in the browser, with no app to install. One selfie finds their photos, and the selfie isn’t stored. The studio’s logo, colours and name stay on the gallery.'},
+    {title:'Albums that play',text:'Point a phone at a printed photo in a ShotHut album and its video plays on the page. The site has its own Scan page for this.'}] },
   { slug:'on-site', name:'OnSite', type:'Android app', services:['apps','dashboards'], cover:'/apps/on-site.svg', summary:'A two-role Android app for construction and field workforce attendance.', sections:[
     {title:'Who uses it',text:'Owners use the supervisor dashboard. Workers use a separate, restricted attendance tracker. Keeping the roles separate gives each person the controls relevant to their job.'},
     {title:'The owner dashboard',text:'The owner interface brings site attendance and worker status into a supervisor view. A demo dashboard is available inside the app for exploring the interface with sample data.'},
@@ -61,7 +65,7 @@ export function workTheme(service?: string): CSSProperties {
 }
 
 // Screens captured directly from the original public projects, December 2026.
-const captureIds: Record<string, string> = { 'kaaya-cafe': 'kaaya', 'dolly-design-studio': 'dolly', unicre8: 'uc8', ka: 'ka' };
+const captureIds: Record<string, string> = { 'kaaya-cafe': 'kaaya', 'dolly-design-studio': 'dolly', unicre8: 'uc8', ka: 'ka', shothut: 'shothut' };
 for (const project of workDetails) {
   const base = project.slug.replace(/-intro$/, '');
   const id = captureIds[base];

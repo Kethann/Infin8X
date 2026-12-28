@@ -88,11 +88,15 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
     // Safety nets so the intro can never hang: if the 3D scene is not ready in 4 s, show the finished hero; if the
     // timeline is still running 9 s after it started (a stalled tab, a slow device), jump to its end.
     let bootFailed = false;
-    const bootGuard = setTimeout(() => {
+    const bootFallback = () => {
       if (disposed || backdrop || contextLost) return;
       bootFailed = true; root.classList.remove('hero--artwork', 'hero--atmosphere', 'hero--sculpture'); root.classList.add('hero--lite');
       gsap.set(copy, {clearProps:'opacity,transform'}); finish();
-    }, 4000);
+    };
+    let bootGuard = setTimeout(bootFallback, 4000);
+    // Every file has arrived: only the graphics card's preparation is left, and that always finishes. Give it its own time,
+    // or first visits on ordinary laptops lose the intro by a fraction of a second.
+    const loaded = () => { if (!bootFailed && !disposed) { clearTimeout(bootGuard); bootGuard = setTimeout(bootFallback, 5000); } };
     const playGuard = () => setTimeout(() => { if (!disposed && !root.classList.contains('is-settled')) tlRef.current?.progress(1); }, 9000);
     let playTimer: ReturnType<typeof setTimeout> | undefined;
     if (lite) finish();
@@ -100,7 +104,7 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
       if (disposed) return;
       await logo.decode().catch(() => {});
       if (disposed) return;
-      const scene = await createArtworkBackdrop(glRef.current!, reduced, stage);
+      const scene = await createArtworkBackdrop(glRef.current!, reduced, stage, loaded);
       if (disposed || contextLost || bootFailed) { scene.dispose(); return; }
       clearTimeout(bootGuard);
       backdrop = scene;

@@ -9,7 +9,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/work');
-    assert.equal(await page.locator('.work-card').count(), 11);
+    assert.equal(await page.locator('.work-card').count(), 12);
     const firstFilters = page.getByRole('navigation', { name: 'Work by service' });
     await firstFilters.getByRole('link', { name: /Apps & software/ }).dispatchEvent('click');
     await firstFilters.getByRole('link', { name: /All work/ }).dispatchEvent('click');
@@ -19,7 +19,7 @@ try {
     await filters.getByRole('link', { name: /Apps & software/ }).dispatchEvent('click');
     await filters.getByRole('link', { name: /Websites & web apps/ }).dispatchEvent('click');
     await page.waitForURL('**/services/websites');
-    assert.equal(await page.locator('.work-card').count(), 4, 'Latest click must win during a dissolve');
+    assert.equal(await page.locator('.work-card').count(), 5, 'Latest click must win during a dissolve');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     if (width === 390) {
       await page.getByRole('button', { name: 'Open menu' }).click();
@@ -31,7 +31,7 @@ try {
   }
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.on('pageerror', error => errors.push(error.message));
-  for (const slug of ['kaaya-cafe', 'dolly-design-studio', 'unicre8', 'ka', 'on-site', 'kaaya-dashboard', 'panda-assistant', 'kaaya-cafe-intro', 'dolly-design-studio-intro', 'unicre8-intro', 'ka-intro']) {
+  for (const slug of ['kaaya-cafe', 'dolly-design-studio', 'unicre8', 'ka', 'shothut', 'on-site', 'kaaya-dashboard', 'panda-assistant', 'kaaya-cafe-intro', 'dolly-design-studio-intro', 'unicre8-intro', 'ka-intro']) {
     await page.goto(base + '/work/' + slug);
     const broken = await page.locator('img').evaluateAll(async images => {
       images.forEach(image => image.loading = 'eager');

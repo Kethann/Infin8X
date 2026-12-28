@@ -9,6 +9,7 @@
  * Graded like a film: filmic shoulder, S-curve, anamorphic flare, grain, vignette.
  */
 import * as THREE from 'three';
+import type { WarmJob } from '../three/warmShaders';
 import palette from '../brand/flowPalette.json';
 
 // The logo's own vivid ribbon stops (dark shades dropped), cyclic, normalised to full brightness in the shader.
@@ -310,6 +311,8 @@ export interface AuroraCurtain {
   update(seconds: number, flow: number, s: { aurora: number; rush: number; flash: number; calm: number; trace: number }): void;
   /** Draw the backdrop: computed at reduced resolution (it is all soft light) and scaled up, then blended over the canvas. */
   draw(renderer: THREE.WebGLRenderer): void;
+  /** The passes `draw` runs, so their shaders can be built beforehand. */
+  passes: WarmJob[];
   dispose(): void;
 }
 
@@ -360,6 +363,10 @@ export function createAuroraCurtain(lite: boolean): AuroraCurtain {
   const blit = new THREE.Mesh(geometry, blitMaterial); blit.frustumCulled = false; blitScene.add(blit);
   return {
     scene, camera, reflection,
+    passes: [
+      { scene, camera, target: shade, before: () => { material.blending = THREE.NoBlending; } },
+      { scene: blitScene, camera, target: null },
+    ],
     // CSS px relative to the canvas; shader space is height-normalised, y up, origin at the centre.
     layout(width, height, cx, cy, lw, lh, horizonY, bw, bh) {
       viewWidth=width; viewHeight=height;

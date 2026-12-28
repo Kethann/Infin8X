@@ -47,4 +47,14 @@ export const projectPresentation: Record<string, ProjectPresentation> = {
       {label:'The foundation',text:'Design, motion and code in one personal site.'},
     ],
   },
+  'shothut': {
+    name: 'ShotHut', subtitle: 'A platform for photo studios.', light: '168 112 220',
+    statement: 'Made of moments, meant to be shared.',
+    notes: [
+      {label:'The studio',text:'Galleries carry the studio’s own logo, colours and name.'},
+      {label:'Finding yourself',text:'Guests scan a QR code, then use a selfie to find their photos.'},
+      {label:'The living album',text:'Point a phone at a printed photo and its video plays on the page.'},
+      {label:'The look',text:'Deep purple, gold lettering and a framed gallery that fills as you watch.'},
+    ],
+  },
 };

@@ -1,5 +1,6 @@
 import { Fragment, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { chapter, type ChapterId } from '../content/sections';
+import { usePauseAway } from '../lib/usePauseAway';
 
 /**
  * Splits a line into words that resolve from blur one after another (the reveal lives in CSS).
@@ -22,6 +23,8 @@ export function Chapter({ id, title, lead, titleId, align = 'start', script, hid
   const c = chapter(id);
   const ghost = useRef<HTMLSpanElement>(null);
   const frame = useRef(0);
+  const header = useRef<HTMLElement>(null);
+  usePauseAway(header);
   // the pointer glow lights the letters under the pointer; the name ignores the pointer (the title overlaps it), so the header tracks it
   const onMove = (e: PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'touch') return;
@@ -43,7 +46,7 @@ export function Chapter({ id, title, lead, titleId, align = 'start', script, hid
   };
   const onLeave = () => { cancelAnimationFrame(frame.current); ghost.current?.removeAttribute('data-glow'); };
   return (
-    <header className={`chapter chapter--${align}`} onPointerMove={onMove} onPointerLeave={onLeave}>
+    <header ref={header} className={`chapter chapter--${align}`} onPointerMove={onMove} onPointerLeave={onLeave}>
       <span ref={ghost} className="chapter__ghost" aria-hidden="true" data-reveal>{c.label}</span>
       {hideTitle
         ? <h2 id={titleId} className="sr-only">{title}</h2>

@@ -59,9 +59,9 @@ export function Nav({ home }: { home: boolean }) {
     measure();
     const observer = hero ? new ResizeObserver(measure) : null;
     if (hero) observer?.observe(hero);
-    const unsubscribe = onProgress((p) => {
+    const unsubscribe = onProgress((p, y) => {
       progressRef.current?.style.setProperty('--p', p.toFixed(4));
-      const s = scrollY > 40, h = !!hero && heroEnd - scrollY > innerHeight * 0.3;
+      const s = y > 40, h = !!hero && heroEnd - y > innerHeight * 0.3;
       if (s !== previousScrolled) { previousScrolled = s; setScrolled(s); }
       if (h !== previousHero) { previousHero = h; setInHero(h); }
     });

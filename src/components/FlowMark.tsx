@@ -8,7 +8,9 @@ const smooth = (a: number, b: number, value: number) => {
   return t * t * (3 - 2 * t);
 };
 const linear = (value: number) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
-const srgb = (value: number) => Math.round(255 * Math.min(1, value <= .0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - .055));
+// Colour conversions come from tables: a power per channel, per pixel, 24 times a second cost several milliseconds a frame.
+const LINEAR = Float32Array.from({ length: 256 }, (_, i) => linear(i / 255));
+const SRGB = Uint8ClampedArray.from({ length: 8193 }, (_, i) => { const value = i / 8192; return Math.round(255 * Math.min(1, value <= .0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - .055)); });
 // Same linear-light palette as the 3D ribbon, sampled once instead of per pixel/frame.
 const spectrum = new Float32Array(2048 * 3);
 for (let index = 0; index < 2048; index++) {
@@ -64,7 +66,8 @@ export function FlowMark() {
       const output = new ImageData(new Uint8ClampedArray(source.data), canvas.width, canvas.height);
       const fields = new Float32Array(buffer);
       const base = new Float32Array(source.data.length);
-      for (let i = 0; i < source.data.length; i++) base[i] = linear(source.data[i] / 255);
+      const from = source.data, to = output.data;
+      for (let i = 0; i < from.length; i++) base[i] = LINEAR[from[i]];
       draw = time => {
         // Same drift, folded currents, interleaving and white entry as colourFlow.ts.
         for (let i = 0; i < fields.length; i += 5) {
@@ -77,7 +80,8 @@ export function FlowMark() {
           for (let channel = 0; channel < 3; channel++) {
             const colour = (spectrum[a + channel] * (1 - interleave) + spectrum[b + channel] * interleave) * pigment;
             const mixed = base[pixel + channel] * (1 - mask) + colour * mask;
-            output.data[pixel + channel] = srgb(mixed * (1 - white) + (channel === 2 ? .85 : .835) * white);
+            const value = mixed * (1 - white) + (channel === 2 ? .85 : .835) * white;
+            to[pixel + channel] = SRGB[value <= 0 ? 0 : value >= 1 ? 8192 : (value * 8192 + .5) | 0];
           }
         }
         context.putImageData(output, 0, 0);
