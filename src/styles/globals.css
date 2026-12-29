@@ -16,7 +16,7 @@
 /* Esthoria is a demo cut: the subset holds A–Z, a–z and space only (its period is a watermark), so anything else falls back */
 @font-face { font-family: 'Esthoria'; src: url('/fonts/Esthoria-72-Italic.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; unicode-range: U+0020, U+0041-005A, U+0061-007A; }
 @font-face { font-family: 'Unique'; src: url('/fonts/Unique.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
-@font-face { font-family: 'Lightning Crashes'; src: url('/fonts/Lightning-Crashes.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Lightning Crashes'; src: url('/fonts/Lightning-Crashes.woff2') format('woff2'), url('/fonts/Lightning-Crashes.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Epstonik'; src: url('/fonts/Epstonik.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
 
 html { background: var(--c-base); color: var(--c-text); -webkit-text-size-adjust: 100%; }
@@ -172,19 +172,16 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing:
      on the crossing, not on the screen. Offset with `left`: GSAP owns transform here and folds a CSS `translate` into it. */
   position: relative; left: var(--hero-axis, calc(var(--hero-artwork-width) * -.026)); }
 .wordmark-reveal { position: relative; display: inline-flex; font-size: clamp(34px, 5.2vw, 72px); line-height: 1; isolation: isolate; max-width: 100%; }
-.wordmark-reveal__definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
 .wordmark-reveal__face { display: flex; padding: .14em .1em; margin: -.14em -.1em; }
 .wordmark-reveal__beams { position: absolute; inset: -.7em -.1em -.6em; pointer-events: none; mix-blend-mode: screen; }
-.wordmark-reveal__beams > span { position: absolute; top: 0; bottom: 0; opacity: 0; border-radius: 50%; filter: blur(.35px); transform-origin: 50% 50%; }
-.hero.is-settled .wordmark-reveal__face, .hero--lite .wordmark-reveal__face { -webkit-mask-image: none !important; mask-image: none !important; filter: none !important; }
+.wordmark-reveal__beams > span { position: absolute; top: 0; bottom: 0; opacity: 0; border-radius: 50%; transform-origin: 50% 50%; }
+.hero--lite .wordmark-reveal__face { clip-path: none !important; }
 .hero.is-settled .wordmark-reveal__beams, .hero--lite .wordmark-reveal__beams { display: none; }
 .wordmark-cycle { position: relative; display: inline-flex; align-items: center; }
 .wordmark-cycle__brand { display: inline-flex; padding: .14em .1em; margin: -.14em -.1em; }
 /* Fully revealed type stays crisp; masks are needed only during the handoff. */
-.wordmark-cycle[data-wordmark-state='brand'] .wordmark-cycle__brand,
-.wordmark-cycle[data-wordmark-state='experience'] .wordmark-cycle__experience { -webkit-mask-image: none !important; mask-image: none !important; }
 .wordmark-cycle__glows { position: absolute; inset: -.18em -.1em; pointer-events: none; mix-blend-mode: screen; }
-.wordmark-cycle__glows > span { position: absolute; top: 0; bottom: 0; opacity: 0; border-radius: 50%; background: linear-gradient(180deg, transparent 4%, currentColor 38%, #fff 50%, currentColor 62%, transparent 96%); box-shadow: 0 0 5px 1px currentColor; filter: blur(.35px); transform-origin: 50% 50%; }
+.wordmark-cycle__glows > span { position: absolute; top: 0; bottom: 0; opacity: 0; border-radius: 50%; background: linear-gradient(180deg, transparent 4%, currentColor 38%, #fff 50%, currentColor 62%, transparent 96%); box-shadow: 0 0 5px 1px currentColor; transform-origin: 50% 50%; }
 .wordmark-cycle__experience { position: absolute; inset: -.14em -.1em; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; white-space: nowrap; font-family: var(--font-accent); font-size: .5em; font-weight: 400; letter-spacing: .045em; text-transform: none; font-feature-settings: 'ss03'; color: #edf2ff; text-shadow: 0 0 18px rgb(144 167 255 / .18); }
 .brand-wordmark { display: inline-flex; align-items: baseline; justify-content: center; gap: .01em; height: 1em; max-width: 100%; font-size: clamp(34px, 5.2vw, 72px); line-height: 1; font-weight: 400; white-space: nowrap; color: #f1f4fa; }
 /* A restrained silver face keeps the lettering crisp beside the coloured ribbon. */
@@ -330,3 +327,36 @@ a, button, summary, label, select, [role='button'], [role='tab'] { touch-action:
 .touch :is(.motion .section, .motion .footer) [data-reveal].is-in:not([data-reveal='words']):not([data-reveal='draw']) { transition: opacity .9s var(--ease-out) var(--rd, 0ms), transform 1.2s var(--ease-out) var(--rd, 0ms); }
 /* hover lifts and glides do not apply to a finger: no sticky half-hover after a tap, no jump under it */
 @media (hover: none) { .btn:hover:not(:disabled) { transform: none; } .btn:hover .icon { transform: none; } }
+
+/* the wait for the 3D logo: a light traces a thin infinity sign where the logo will form. Appears only after .6 s */
+.hero__loading { position: absolute; z-index: 2; left: 50%; top: 34%; width: clamp(120px, 14vw, 190px); translate: -50% -50%; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+.hero__loading path { stroke: rgba(190,206,240,.16); stroke-width: 1.6; }
+.hero__loading path + path { stroke: #dfe8ff; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: .16 .84; filter: drop-shadow(0 0 5px rgba(120,160,255,.9)); }
+.hero--artwork:not(.hero--sculpture):not(.hero--lite) .hero__loading { opacity: 1; transition: opacity .6s ease .6s; }
+@media (prefers-reduced-motion: no-preference) { .hero--artwork:not(.hero--sculpture):not(.hero--lite) .hero__loading path + path { animation: hero-trace 2.2s linear infinite; } }
+@keyframes hero-trace { to { stroke-dashoffset: -1; } }
+
+/* ---------- pills: the main action (light, with a coloured arrow chip) and a quieter one beside it ---------- */
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 6px 7px 6px 20px; border-radius: 999px; font: 700 .9375rem/1.2 var(--font-read); white-space: nowrap;
+  color: #0a0f1c; background: #eef2fa; -webkit-tap-highlight-color: transparent; transition: background .3s, color .3s, box-shadow .35s, scale .45s var(--ease-out); }
+.pill__chip { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #0a0f1c; background: color-mix(in srgb, var(--c, var(--section-accent)) 62%, #fff); }
+.pill .icon { transition: transform .45s var(--ease-out); }
+.pill--quiet { gap: 9px; padding: 6px 18px 6px 15px; color: #e6ecf7; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(221,234,255,.2); }
+.pill:active { scale: .965; transition-duration: .12s; }
+@media (hover: hover) {
+  .pill:hover { background: #fff; box-shadow: 0 10px 30px -14px color-mix(in srgb, var(--c, var(--section-accent)) 80%, transparent); }
+  .pill:hover .pill__chip .icon { transform: translate(2px, -2px); }
+  .pill--quiet:hover { background: rgba(255,255,255,.11); box-shadow: inset 0 0 0 1px rgba(221,234,255,.4); }
+}
+
+/* ---------- "the site was updated": one small card, bottom centre ---------- */
+.update { position: fixed; z-index: 120; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; justify-items: center; padding: 0 16px; pointer-events: none; }
+.update__card { display: flex; align-items: center; gap: 14px; max-width: 460px; padding: 10px 8px 10px 20px; border-radius: 24px; pointer-events: auto; color: #eef2fa;
+  background: #0b1120; box-shadow: inset 0 0 0 1px rgba(221,234,255,.18), 0 18px 50px -14px rgba(0,0,0,.8); animation: update-in .5s var(--ease-out) both; }
+.update__card p { min-width: 0; font: 400 .8125rem/1.45 var(--font-read); color: #b8c2d2; }
+.update__card strong { display: block; font-weight: 700; font-size: .9375rem; color: #f2f5fb; }
+.update__card .pill { flex: none; min-height: 44px; padding: 6px 20px; }
+.update__later { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -8px; border-radius: 50%; color: #b8c2d2; }
+.update__later:hover { color: #fff; }
+@keyframes update-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .update__card { animation: none; } }

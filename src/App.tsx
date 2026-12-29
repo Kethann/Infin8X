@@ -11,6 +11,7 @@ const SkillsPage = lazy(() => import('./pages/SkillsPage'));
 import { Nav } from './components/Nav';
 import { Footer } from './components/Footer';
 import { Wipe, takePendingSection } from './components/PageTransition';
+import { UpdateNotice } from './components/UpdateNotice';
 import { PrismFlow } from './components/PrismFlow';
 import { trackChapters } from './lib/chapters';
 import { useReducedMotion } from './lib/useReducedMotion';
@@ -234,6 +235,7 @@ export function App() {
       </main>
       <Footer />
       <Wipe />
+      <UpdateNotice />
     </>
   );
 }

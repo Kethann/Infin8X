@@ -150,7 +150,7 @@ for name,part,texture_name in [('front',source['shapes'][2],'infinity-extracted.
     uv=np.column_stack([xy_all[:,0]/W,1-xy_all[:,1]/H])
     assert np.allclose(xy.min(0),[xmin,ymin]) and np.allclose(xy.max(0),[xmax,ymax])
     # Compact typed buffers: magic/version, vertex count, index count, then attributes.
-    with (root/f'public/brand/ribbon-{name}.bin').open('wb') as out:
+    with (root/f'source-assets/logo-mesh/ribbon-{name}.bin').open('wb') as out:
         out.write(np.array([0x52494231,len(positions),faces.size],dtype='<u4').tobytes())
         for attribute in [positions,normals,uv]: out.write(attribute.astype('<f4').tobytes())
         out.write(faces.astype('<u4').tobytes())

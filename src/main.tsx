@@ -7,6 +7,8 @@ import '@fontsource-variable/manrope/wght.css';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import './styles/globals.css';
 import { App } from './App';
+import { canPlayIntro } from './lib/env';
+import { loadIntroAssets } from './hero/introAssets';
 
 // Always open at the top of the intro: the browser must not restore an old scroll offset (it left the hero half
 // scrolled away on reload). A link with a #section keeps its own jump (handled in App).
@@ -19,5 +21,13 @@ if (location.hash && navType === 'reload') history.replaceState(null, '', locati
 if (!location.hash) window.scrollTo(0, 0);
 // a reload or return visit starts at the top even if the browser would remember the offset
 addEventListener('pagehide', () => { if (!location.hash) window.scrollTo(0, 0); });
+
+// The intro's files and code start downloading now, side by side, not one after another once the page has rendered.
+if (location.pathname === '/' && canPlayIntro()) { loadIntroAssets().catch(() => {}); import('./hero/artworkBackdrop').catch(() => {}); }
+// A tab left open across an update asks for code that no longer exists: load the current version once instead.
+addEventListener('vite:preloadError', () => {
+  try { if (Date.now() - Number(sessionStorage.getItem('infin8x:refreshed') ?? 0) < 60000) return; sessionStorage.setItem('infin8x:refreshed', String(Date.now())); } catch { return; }
+  location.reload();
+});
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

@@ -16,6 +16,9 @@ export const brand = {
   },
 } as const;
 
+/** Shown in tabs that were open when a new version went live (UpdateNotice.tsx). */
+export const update = { title: 'Site updated', text: 'Refresh to see what’s new.', action: 'Refresh', going: 'Refreshing…', later: 'Not now' } as const;
+
 import { chapters } from './sections';
 
 /** Primary navigation = every chapter except Contact, which has its own call-to-action button. */

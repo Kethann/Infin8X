@@ -1,60 +1,47 @@
-import {chromium} from 'playwright';
+// Real-time check of the name's opening and of its turns with "Infinite Experience". Build + preview first:
+// CHROME=<path> node scripts/check-wordmark-reveal.mjs http://localhost:4173
+import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-const base=process.argv[2]??'http://127.0.0.1:5174';
-const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader']});
-const errors=[];
+const base = process.argv[2] ?? 'http://localhost:4173';
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome' });
 try {
- for(const [width,height,repeat] of [[960,700,false],[390,844,true]]){
-  const p=await b.newPage({viewport:{width,height},reducedMotion:'no-preference'});p.setDefaultTimeout(120000);
-  p.on('pageerror',e=>errors.push(e.message));
-  p.on('console',m=>{if(m.type()==='error'||m.text().includes('Using source artwork fallback'))errors.push(m.text());});
-  await p.addInitScript(repeat=>{
-   if(repeat)sessionStorage.setItem('infin8x:intro-seen','1');
-   let sculpture;
-   Object.defineProperty(window,'__sculpture',{get:()=>sculpture,set:value=>{
-    sculpture=value;value.timeline?.pause(0);
-    Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
-   }});
-  },repeat);
-  await p.goto(`${base}/?gl=force`);
-  await p.waitForFunction(()=>!!window.__sculpture?.timeline,null,{polling:100});
-  await p.evaluate(()=>document.fonts.ready);
-  let previous=Array(48).fill(0);
-  for(const fraction of [0,0.25,0.55,0.85,1]){
-   const result=await p.evaluate(fraction=>{
-    const {scene,timeline}=window.__sculpture;
-    const time=timeline.labels.wordmark+fraction*(timeline.labels.wordmarkReady-timeline.labels.wordmark);
-    timeline.pause().seek(time,false);scene.render(time*1000,0);
-    return {
-     heights:[...document.querySelectorAll('[data-wordmark-slice]')].map(r=>Number(r.getAttribute('height'))),
-     beams:[...document.querySelectorAll('[data-wordmark-beam]')].map(r=>Number(getComputedStyle(r).opacity)),
-     overflow:document.documentElement.scrollWidth>innerWidth,
-     text:document.querySelector('.brand-wordmark').getAttribute('aria-label'),
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = []; page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.frames = []; window.turns = [];
+    const watch = () => {
+      const hero = document.querySelector('.hero'), face = document.querySelector('.wordmark-reveal__face'), cycle = document.querySelector('.wordmark-cycle');
+      if (face && hero) {
+        const shape = face.style.clipPath, tops = shape.startsWith('polygon') ? shape.slice(8, -1).split(',').map((p) => p.trim().split(' ').map(parseFloat)) : null;
+        // how much of each strip is open: the polygon runs along the top edge, then back along the bottom one
+        const open = tops ? Array.from({ length: 48 }, (_, i) => (tops[tops.length - 1 - i * 2][1] - tops[i * 2][1]) / 100) : null;
+        const settled = hero.classList.contains('is-settled');
+        if (!settled && open) window.frames.push(open);
+        if (settled) { window.rest ??= shape || 'none'; const s = cycle.dataset.wordmarkState; if (window.turns.at(-1)?.s !== s) window.turns.push({ s, t: performance.now() }); }
+      }
+      requestAnimationFrame(watch);
     };
-   },fraction);
-   assert.equal(result.heights.length,48);
-   assert.equal(result.text,'Infin8X');assert.equal(result.overflow,false);
-   assert.ok(result.heights.every((h,i)=>h>=previous[i]&&h<=1),'Every vertical slice reveals monotonically');
-   if(fraction===0)assert.ok(result.heights.every(h=>h===0),'No wordmark pops in before its light arrives');
-   if(fraction===0.25){
-    assert.ok(result.beams.some(v=>v>0.1),'Vertical beams lead the reveal');
-    assert.ok(result.heights.slice(21,27).some(h=>h>0.1),'The name starts forming at its centre');
-    assert.ok([...result.heights.slice(0,6),...result.heights.slice(-6)].every(h=>h===0),'Outer letters wait for the outward flow');
-   }
-   if(fraction===1){assert.ok(result.heights.every(h=>h===1));assert.ok(result.beams.every(v=>v===0));}
-   previous=result.heights;
-   await p.screenshot({path:`shots/wordmark-reveal-${width}-${fraction}.png`});
-  }
-  await p.locator('.hero__skip').click();await p.locator('.hero.is-settled').waitFor();
-  const settled=await p.evaluate(()=>({mask:getComputedStyle(document.querySelector('.wordmark-reveal__face')).maskImage,beams:getComputedStyle(document.querySelector('.wordmark-reveal__beams')).display,opacity:getComputedStyle(document.querySelector('.hero__brand')).opacity}));
-  assert.deepEqual(settled,{mask:'none',beams:'none',opacity:'1'});
-  console.log(`PASS ${width}px ${repeat?'repeat':'first'} visit: vertical light reveal, continuous letter formation, settled lettering, Skip and layout.`);
-  await p.close();
- }
- const p=await b.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
- p.on('pageerror',e=>errors.push(e.message));
- await p.goto(`${base}/?gl=force`);await p.locator('.hero--sculpture.is-settled').waitFor({timeout:120000});
- const reduced=await p.evaluate(()=>({mask:getComputedStyle(document.querySelector('.wordmark-reveal__face')).maskImage,beams:getComputedStyle(document.querySelector('.wordmark-reveal__beams')).display}));
- assert.deepEqual(reduced,{mask:'none',beams:'none'});
- assert.deepEqual(errors,[]);console.log('PASS reduced motion: fully readable text without light animation; no browser/shader errors.');
-}finally{await b.close();}
+    requestAnimationFrame(watch);
+  });
+  await page.goto(`${base}/?gl=force`);
+  await page.locator('.hero.is-settled').waitFor({ timeout: 40000 });
+  const { frames, rest } = await page.evaluate(() => ({ frames: window.frames, rest: window.rest }));
+  assert.ok(frames.length > 5, `The name opens over several frames (${frames.length})`);
+  frames.forEach((open, f) => { if (f) open.forEach((v, i) => assert.ok(v >= frames[f - 1][i] - 0.011, 'Strips only ever open')); });
+  const early = frames.find((open) => Math.max(...open) > 0.15);
+  const widest = early.indexOf(Math.max(...early)) / 48;
+  assert.ok(widest > 0.55 && widest < 0.85, `The light starts at the 8 (${widest.toFixed(2)})`);
+  assert.equal(rest, 'none', 'Nothing is clipped once the intro has settled');
+  // leave in the middle of a change and come back: it carries on and completes
+  await page.waitForFunction(() => document.querySelector('.wordmark-cycle').dataset.wordmarkState === 'transition');
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.wordmark-cycle').getAttribute('data-wordmark-state'), 'transition', 'A hidden tab holds the change');
+  await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForFunction(() => window.turns.filter((turn) => turn.s === 'brand').length >= 2, null, { timeout: 15000 });
+  assert.deepEqual(await page.evaluate(() => window.turns.slice(0, 5).map((turn) => turn.s)), ['brand', 'transition', 'experience', 'transition', 'brand']);
+  const end = await page.evaluate(() => [...document.querySelectorAll('[data-cycle-face]')].map((face) => [face.style.opacity, face.style.clipPath || 'none']));
+  assert.deepEqual(end, [['1', 'none'], ['0', 'none']]);
+  assert.deepEqual(errors, []);
+  console.log(`Passed: ${frames.length} opening frames from the 8 outwards, both turns complete, held and resumed in a hidden tab.`);
+} finally { await browser.close(); }

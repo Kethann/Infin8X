@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { canPlayIntro } from '../lib/env';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { brand } from '../content/site';
-import { WordmarkReveal } from '../components/WordmarkReveal';
+import { REVEAL, WordmarkReveal, createWordmarkReveal } from '../components/WordmarkReveal';
 import { Icon } from '../components/Icon';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -17,36 +17,38 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
   const reduced = useReducedMotion();
   const rootRef = useRef<HTMLElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
-  const logoRef = useRef<HTMLImageElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const skipRef = useRef(false);
+  // a lost graphics context (phones drop them in background tabs) is rebuilt on a fresh canvas instead of leaving the flat logo
+  const [attempt, setAttempt] = useState(0);
+  const settledRef = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [rotationReady, setRotationReady] = useState(false);
   // the mode is known before the first paint, so the flat artwork never flashes before the 3D canvas takes over
   const [firstMode] = useState(() => (canPlayIntro() ? 'hero--artwork' : 'hero--lite'));
 
   useEffect(() => {
-    const root = rootRef.current!, logo = logoRef.current!, stage = stageRef.current!;
+    const root = rootRef.current!, stage = stageRef.current!;
     const lite = !canPlayIntro();
     let disposed = false, visible = true, contextLost = false, raf = 0, last = performance.now();
     let backdrop: Awaited<ReturnType<typeof import('./artworkBackdrop').createArtworkBackdrop>> | undefined;
-    let heroScroll=0, frames=0, slowFrames=0;
+    const resume = attempt>0 && settledRef.current;   // the intro had already played: come back in its finished pose
+    let heroScroll=0, frames=0, slowFrames=0, stuckFrames=0;
     let drag: {id:number;x:number;y:number} | null = null;
     setRotationReady(false);
     const copy = root.querySelectorAll('[data-reveal]');
     const wordmark=root.querySelector('.hero__brand')!;
-    const wordmarkFace=root.querySelector('.wordmark-reveal__face')!;
-    const wordmarkSlices=root.querySelectorAll('[data-wordmark-slice]');
-    const wordmarkBeams=root.querySelectorAll('[data-wordmark-beam]');
+    const drawWordmark=createWordmarkReveal(wordmark);
     const finish = () => {
       if (disposed) return;
+      drawWordmark(REVEAL);
       gsap.set(wordmark,{clearProps:'opacity,transform'});
-      setPlaying(false); root.classList.add('is-settled'); onIntroDone?.();
+      settledRef.current = true; setPlaying(false); root.classList.add('is-settled'); onIntroDone?.();
       window.dispatchEvent(new CustomEvent('infin8x:intro-done'));
     };
     root.classList.remove('hero--lite', 'hero--artwork', 'hero--sculpture', 'hero--atmosphere');
-    root.classList.add(lite ? 'hero--lite' : 'hero--artwork');
+    root.classList.add(lite || resume ? 'hero--lite' : 'hero--artwork');
     const applyExit = (progress:number, velocity:number) => {
       heroScroll=progress;
       backdrop?.scroll(heroScroll,velocity);
@@ -62,16 +64,21 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
       onRefresh: self => applyExit(self.progress, 0),
     });
     const ctx = gsap.context(() => {}, root);
-    skipRef.current = false;
-    root.classList.remove('is-settled', 'hero--sculpture');
-    setPlaying(!reduced && !lite);
+    skipRef.current = resume;
+    root.classList.remove('hero--sculpture');
+    if (!resume) { settledRef.current = false; root.classList.remove('is-settled'); }
+    setPlaying(!reduced && !lite && !resume);
     const tick = (now: number) => {
       raf = 0;
       if (disposed || contextLost || !visible || document.hidden) return;
-      const raw = (now-last)/1000, dt = Math.min(raw, 0.05); last = now;
-      // content first: if this device can't keep the intro moving (10 slow frames in the first few seconds), drop to the
-      // soft 2D hero at once instead of letting it stutter
-      if (!reduced && ++frames > 3 && frames < 400 && raw > 0.1 && ++slowFrames >= 10 && !root.classList.contains('is-settled')) { lostContext(); return; }
+      const raw = Math.max(now-last, 0)/1000, dt = Math.min(raw, 0.05); last = now;
+      // a device that cannot keep up gets fewer pixels, a step at a time; only one that still crawls after that gets the
+      // flat logo (a few slow frames used to end the intro for good)
+      if (!reduced && ++frames > 3 && frames < 600 && !root.classList.contains('is-settled')) {
+        slowFrames = raw > 0.045 ? slowFrames + 1 : Math.max(0, slowFrames - 0.25);
+        if (slowFrames >= 5) { slowFrames = 0; if (!backdrop?.lighten()) stuckFrames++; }
+        if (stuckFrames >= 4 && raw > 0.15) { showFlat(); return; }
+      }
       backdrop?.render(reduced ? 0 : now, dt);
       if (!reduced) raf = requestAnimationFrame(tick);
     };
@@ -85,34 +92,42 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
       if (reduced) backdrop.render(0, 0);
       else raf = requestAnimationFrame(tick);
     };
-    // Safety nets so the intro can never hang: if the 3D scene is not ready in 4 s, show the finished hero; if the
-    // timeline is still running 9 s after it started (a stalled tab, a slow device), jump to its end.
+    // Safety nets so the page can never hang on the intro. They only count time the page is actually on screen: a link
+    // opened in a background tab used to run out of time before anyone had looked at it.
+    const guard = (limit: number, act: () => void) => {
+      let seen = 0, before = performance.now();
+      const timer = setInterval(() => {
+        const now = performance.now();
+        if (!document.hidden) seen += Math.min(now - before, 500);
+        before = now;
+        if (seen >= limit) { clearInterval(timer); act(); }
+      }, 250);
+      return timer;
+    };
     let bootFailed = false;
     const bootFallback = () => {
       if (disposed || backdrop || contextLost) return;
       bootFailed = true; root.classList.remove('hero--artwork', 'hero--atmosphere', 'hero--sculpture'); root.classList.add('hero--lite');
       gsap.set(copy, {clearProps:'opacity,transform'}); finish();
     };
-    let bootGuard = setTimeout(bootFallback, 4000);
-    // Every file has arrived: only the graphics card's preparation is left, and that always finishes. Give it its own time,
-    // or first visits on ordinary laptops lose the intro by a fraction of a second.
-    const loaded = () => { if (!bootFailed && !disposed) { clearTimeout(bootGuard); bootGuard = setTimeout(bootFallback, 5000); } };
-    const playGuard = () => setTimeout(() => { if (!disposed && !root.classList.contains('is-settled')) tlRef.current?.progress(1); }, 9000);
-    let playTimer: ReturnType<typeof setTimeout> | undefined;
+    // the files get 12 s (a light traces the ∞ meanwhile), then the graphics card gets 10 s to prepare
+    let bootGuard = guard(12000, bootFallback);
+    const loaded = () => { if (!bootFailed && !disposed) { clearInterval(bootGuard); bootGuard = guard(10000, bootFallback); } };
+    const playGuard = () => guard(9000, () => { if (!disposed && !root.classList.contains('is-settled')) tlRef.current?.progress(1); });
+    let playTimer: ReturnType<typeof setInterval> | undefined;
     if (lite) finish();
     else import('./artworkBackdrop').then(async ({createArtworkBackdrop}) => {
       if (disposed) return;
-      await logo.decode().catch(() => {});
-      if (disposed) return;
       const scene = await createArtworkBackdrop(glRef.current!, reduced, stage, loaded);
       if (disposed || contextLost || bootFailed) { scene.dispose(); return; }
-      clearTimeout(bootGuard);
+      clearInterval(bootGuard);
       backdrop = scene;
       scene.scroll(heroScroll,0);
       setRotationReady(true);
       // Present the dark opening state before making the canvas the visible artwork.
       scene.render(reduced ? 0 : performance.now(), 0);
-      root.classList.add('hero--atmosphere', 'hero--sculpture');
+      root.classList.remove('hero--lite');
+      root.classList.add('hero--artwork', 'hero--atmosphere', 'hero--sculpture');
       if (reduced || skipRef.current) {
         Object.assign(scene.state, {reveal:1, turn:1, sweep:1, aurora:1, trace:1, calm:1, rush:0, flash:0}); finish();
       } else ctx.add(() => {
@@ -135,31 +150,14 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
           .to(st, {turn:1, duration:2.6*S, ease:'power2.out'}, 'absorb')
           .to(st, {sweep:1, duration:formationDuration, ease:'sine.inOut'}, 'absorb')
           .to(st, {rush:0, duration:1.1*S, ease:'sine.inOut'}, `formed-=${1.1*S}`);
-        const W=1;
-        const wordmarkStart=tl.labels.formed-0.35*S;
+        // The name opens while the last of the ∞ settles, from the 8 right under its crossing outwards. One tween draws the
+        // letters, the 8 and the light together (WordmarkReveal.tsx), on the same timeline as the 3D logo.
+        const W=1.8, wordmarkStart=tl.labels.formed-0.9*S, name={t:0};
         tl.addLabel('wordmark',wordmarkStart)
-          .addLabel('wordmarkReady',wordmarkStart+1.15*W)
+          .addLabel('wordmarkReady',wordmarkStart+REVEAL*W)
           .set(wordmark,{opacity:0},0)
           .set(wordmark,{opacity:1},'wordmark')
-          .fromTo(wordmarkFace,{filter:'brightness(1.6) blur(0.8px)'},
-            {filter:'brightness(1) blur(0px)',duration:1.1*W,ease:'sine.out'},'wordmark')
-          .set(wordmarkFace,{clearProps:'filter'},'wordmarkReady');
-        wordmarkSlices.forEach((slice,index)=>{
-          // The central pair ignites first. Stable variation lets neighbouring
-          // columns race gently outward without a rigid, mirrored wipe or flicker.
-          const fromBelow=index%3===0;
-          const centre=(wordmarkSlices.length-1)/2;
-          const distance=(Math.abs(index-centre)-0.5)/(centre-0.5);
-          const hash=Math.sin((index+1)*127.1)*43758.5453;
-          const variation=hash-Math.floor(hash);
-          const delay=(Math.pow(distance,0.85)*0.5+(variation-0.5)*0.1*distance)*W;
-          const at=wordmarkStart+delay;
-          tl.fromTo(slice,{attr:{y:fromBelow?1:0,height:0}},
-            {attr:{y:0,height:1},duration:(0.42+variation*0.08)*W,ease:'power2.inOut'},at+0.05*W)
-            .fromTo(wordmarkBeams[index],{opacity:0,yPercent:fromBelow?35:-35,scaleY:1.4},
-              {opacity:0.42+variation*0.18,yPercent:0,scaleY:1,duration:0.16*W,ease:'sine.out'},at)
-            .to(wordmarkBeams[index],{opacity:0,scaleY:0.25,duration:(0.34+variation*0.06)*W,ease:'sine.inOut'},at+0.16*W);
-        });
+          .fromTo(name,{t:0},{t:REVEAL,duration:REVEAL*W,ease:'none',onUpdate:()=>drawWordmark(name.t)},'wordmark');
         tl.fromTo(copy,{opacity:0,y:14},{opacity:1,y:0,duration:0.7*S,stagger:0.1*S,ease:'power3.out'},wordmarkStart+0.8*W);
         tlRef.current=tl;
         tl.timeScale(INTRO_SPEED).play(0);
@@ -171,7 +169,7 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
     const resize = () => { if (contextLost) return; backdrop?.resize(); if (reduced) backdrop?.render(0, 0); };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : undefined;
     ro?.observe(root); window.addEventListener('resize', resize);
-    const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; updatePlayback(); }) : undefined;
+    const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; updatePlayback(); }) : undefined;
     io?.observe(root);
     const renderInteraction = () => { if (reduced && !contextLost) backdrop?.render(0,0); };
     const canRotate = () => !!backdrop && !contextLost && root.classList.contains('is-settled');
@@ -211,14 +209,23 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
     window.addEventListener('infin8x:skip-intro', skipIntro);
     const visibilityChange = () => { if (document.hidden) cancelInteraction(); updatePlayback(); };
     const canvas = glRef.current!;
-    const lostContext = () => {
-      contextLost = true; cancelAnimationFrame(raf); raf = 0;
+    /** The flat logo, for good or until a lost context has been rebuilt. */
+    const showFlat = () => {
+      contextLost = true; clearInterval(bootGuard); clearInterval(playTimer); cancelAnimationFrame(raf); raf = 0;
       tlRef.current?.kill(); cancelInteraction();
       setRotationReady(false);
       root.classList.remove('hero--sculpture', 'hero--atmosphere');
       root.classList.add('hero--lite');
       gsap.set(copy, {clearProps:'opacity,transform'});
       finish();
+    };
+    const rebuild = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', rebuild); if (!disposed) setAttempt((n) => n + 1); };
+    const lostContext = () => {
+      if (contextLost || disposed) return;
+      const played = settledRef.current;
+      if (attempt < 2 && !played) { contextLost = true; cancelAnimationFrame(raf); raf = 0; clearInterval(bootGuard); clearInterval(playTimer); tlRef.current?.kill(); }
+      else showFlat();
+      if (attempt < 2) { document.addEventListener('visibilitychange', rebuild); rebuild(); }
     };
     canvas.addEventListener('webglcontextlost', lostContext);
     const key = (event:KeyboardEvent) => {
@@ -242,7 +249,7 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
     window.addEventListener('blur',cancelInteraction);
     document.addEventListener('visibilitychange',visibilityChange);
     return () => {
-      disposed = true; window.removeEventListener('infin8x:skip-intro', skipIntro); clearTimeout(bootGuard); clearTimeout(playTimer); canvas.removeEventListener('webglcontextlost', lostContext); cancelAnimationFrame(raf); ctx.revert(); tlRef.current = null;
+      disposed = true; window.removeEventListener('infin8x:skip-intro', skipIntro); document.removeEventListener('visibilitychange', rebuild); clearInterval(bootGuard); clearInterval(playTimer); canvas.removeEventListener('webglcontextlost', lostContext); cancelAnimationFrame(raf); ctx.revert(); tlRef.current = null;
       gsap.killTweensOf(stage); backdrop?.dispose(); ro?.disconnect(); io?.disconnect(); window.removeEventListener('resize', resize); exit.kill();
       stage.removeEventListener('pointerdown',down); stage.removeEventListener('pointermove',dragMove);
       stage.removeEventListener('pointerup',endDrag); stage.removeEventListener('pointercancel',endDrag);
@@ -252,14 +259,16 @@ export function HeroIntro({ onIntroDone }: { onIntroDone?: () => void }) {
       if (drag && stage.hasPointerCapture(drag.id)) stage.releasePointerCapture(drag.id);
       stage.classList.remove('is-dragging');
     };
-  }, [onIntroDone, reduced]);
+  }, [onIntroDone, reduced, attempt]);
 
   return (
     <section ref={rootRef} id="top" className={`hero hero--exact ${firstMode}`} aria-label="Infin8X introduction">
-      <canvas ref={glRef} className="hero__gl" aria-hidden="true" />
+      <canvas key={attempt} ref={glRef} className="hero__gl" aria-hidden="true" />
+      {/* while the 3D logo is on its way: a light running along a thin ∞ (only appears if that takes a moment) */}
+      <svg className="hero__loading" viewBox="0 0 200 80" fill="none" aria-hidden="true"><path pathLength="1" d="M100 40C122 14 138 8 156 8a32 32 0 010 64c-18 0-34-6-56-32S62 8 44 8a32 32 0 000 64c18 0 34-6 56-32z" /><path pathLength="1" d="M100 40C122 14 138 8 156 8a32 32 0 010 64c-18 0-34-6-56-32S62 8 44 8a32 32 0 000 64c18 0 34-6 56-32z" /></svg>
       <h1 className="sr-only">{brand.name}: {brand.coreLine}</h1>
       <div ref={stageRef} className="hero__artwork-stage" role="group" aria-label="Interactive 3D infinity logo" aria-describedby="logo-rotation-help" tabIndex={rotationReady && !playing ? 0 : -1}>
-        <img ref={logoRef} className="hero__original" src="/brand/infinity-white-entry.webp" width="2787" height="936" alt="Infin8X infinity symbol" draggable={false} onError={event => {
+        <img className="hero__original" src="/brand/intro-v2/infinity-flat.webp" width="2787" height="936" alt="Infin8X infinity symbol" draggable={false} onError={event => {
           if (!event.currentTarget.src.endsWith('.png')) event.currentTarget.src = '/brand/infinity-extracted.png';
         }} />
         <span id="logo-rotation-help" className="sr-only">Drag to rotate through 360 degrees. On touch screens, drag horizontally to rotate or swipe vertically to scroll. Release to return to the original pose. Hold the arrow keys to turn, Shift for larger steps, and Home to return to the original pose.</span>

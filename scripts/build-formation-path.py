@@ -8,7 +8,7 @@ from scipy.ndimage import map_coordinates, gaussian_filter1d
 root = Path(__file__).resolve().parents[1]
 meshes = []
 for name in ['front', 'rear']:
-    data = (root / f'public/brand/ribbon-{name}.bin').read_bytes()
+    data = (root / f'source-assets/logo-mesh/ribbon-{name}.bin').read_bytes()
     magic, count, indices = np.frombuffer(data, '<u4', count=3)
     assert magic == 0x52494231
     positions = np.frombuffer(data, '<f4', count=count*3, offset=12).reshape(-1, 3)

@@ -1,5 +1,5 @@
 // Current routes and controls, tested in Firefox and WebKit. Start a dev or preview server first.
-// Usage: node scripts/check-browser-compatibility.mjs [baseUrl] [firefox|webkit]
+// Usage: node scripts/check-browser-compatibility.mjs [baseUrl] [firefox|webkit] [width]
 import { firefox, webkit } from 'playwright';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
@@ -8,14 +8,14 @@ export async function checkLayout(page, label) {
   const issues = await page.evaluate(() => {
     const problems = [];
     if (document.documentElement.scrollWidth > innerWidth + 1) problems.push('page overflow');
-    const selectors = 'main h1:not(.sr-only), main h2, .chapter__lead, .pen__note.is-open, .work-gallery__link, .reel__link, .contact__form, .ledger__group, .case__facts, .case__next, .nav__bar';
+    const selectors = 'main h1:not(.sr-only), main h2, .chapter__lead, .pen__note.is-open, .reel__title, .reel .pill, .contact__form, .ledger__group, .case__facts, .case__next, .nav__bar';
     for (const el of document.querySelectorAll(selectors)) {
       const r = el.getBoundingClientRect(), s = getComputedStyle(el);
       if (!r.width || s.visibility === 'hidden' || s.display === 'none') continue;
       if (r.left < -1 || r.right > innerWidth + 1) problems.push(`${el.tagName}.${el.className} outside viewport`);
     }
     // Check text, not transformed collage frames or decorative glow layers.
-    for (const el of document.querySelectorAll('.pen__note.is-open h3, .pen__note.is-open .pen__text, .work-gallery__discipline, .case__subtitle, .reel__disc')) {
+    for (const el of document.querySelectorAll('.pen__note.is-open h3, .pen__note.is-open .pen__text, .reel__summary, .case__subtitle')) {
       if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) problems.push(`${el.className || el.tagName} text clipped`);
     }
     return problems;
@@ -97,27 +97,23 @@ export async function checkViewport(browser, base, width, height, { mobile = fal
     await page.locator('.skills__filters button').first().click();
     await checkLayout(page, `${label} all skills`);
     await page.locator('.skills__footer a').click();
-    await page.waitForURL(url => url.pathname === '/' && !url.hash);
-    await page.locator('#projects').waitFor();
-    await page.waitForFunction(() => Math.abs(document.querySelector('#projects').getBoundingClientRect().top - parseFloat(getComputedStyle(document.querySelector('#projects')).scrollMarginTop)) < 3);
-    const links = page.locator(width < 960 ? '.work-gallery__link' : '.reel__slice');
-    assert.equal(await links.count(), 4);
+    await page.waitForURL('**/work');
+    await checkLayout(page, `${label} Work page`);
+    await page.goto(`${base}/#projects`);
+    await page.locator('.home__sections.is-ready').waitFor({ state: 'attached' });
+    await page.locator('#projects').scrollIntoViewIfNeeded();
+    const links = page.locator('.reel__info.is-current .pill:first-child');
     await activate(links.first());
-    await page.waitForURL('**/work/kaaya-cafe');
-    await page.locator('.case__facts').waitFor();
-    await checkLayout(page, `${label} Kaaya`);
+    await page.waitForURL('**/work/*');
+    await page.locator('.work-facts').waitFor();
+    await checkLayout(page, `${label} project`);
     for (let i = 0; i < 3; i++) {
-      await page.locator('.case__next').click();
-      await page.locator('.case__facts').waitFor();
+      await page.locator('.work-detail__pager a').last().click();
+      await page.locator('.work-facts').waitFor();
       await checkLayout(page, `${label} next project ${i + 1}`);
     }
-    await page.locator('.case__back').click();
-    await page.waitForURL(url => url.pathname === '/' && !url.hash);
-    await page.waitForFunction(() => {
-      const el = document.querySelector('#projects');
-      return el && Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)) < 3;
-    });
-    await page.locator('#contact').waitFor();
+    await page.locator('.work-page__crumb a').click();
+    await page.waitForURL('**/work');
     assert.deepEqual(errors, [], label);
     console.log(`PASS ${label}: home, six process steps, menu, skills filters, all four project routes, return links.`);
   } catch (error) {
@@ -133,7 +129,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (process.argv[3] && process.argv[3] !== name) continue;
     const browser = await engine.launch();
     try {
-      for (const [w, h] of [[320, 568], [390, 844], [768, 1024], [1440, 900], [844, 390]]) {
+      for (const [w, h] of [[320, 568], [390, 844], [768, 1024], [1440, 900], [844, 390]].filter(([w]) => !process.argv[4] || w === Number(process.argv[4]))) {
         await checkViewport(browser, base, w, h, { mobile: name === 'webkit' && w <= 1024 });
       }
       console.log(`PASS ${name} ${browser.version()}`);

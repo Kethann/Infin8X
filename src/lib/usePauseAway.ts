@@ -5,7 +5,7 @@ export function usePauseAway(ref: RefObject<HTMLElement>) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(([entry]) => el.toggleAttribute('data-away', !entry.isIntersecting), { rootMargin: '120px 0px' });
+    const observer = new IntersectionObserver((entries) => el.toggleAttribute('data-away', !entries[entries.length - 1].isIntersecting), { rootMargin: '120px 0px' });
     observer.observe(el);
     return () => observer.disconnect();
   }, [ref]);

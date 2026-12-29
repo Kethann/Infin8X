@@ -2,8 +2,11 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { addColourFlow } from './colourFlow';
 import { isTouch } from '../lib/env';
-import { loadRoundedRibbon } from './roundedRibbon';
+import { decodeRibbon } from './roundedRibbon';
+import { loadIntroAssets, releaseIntroAssets } from './introAssets';
 import { createAuroraCurtain } from './auroraCurtain';
+import { advanceFlow, flowClock } from '../lib/flowClock';
+import { releaseContext } from '../three/releaseContext';
 import { warmShaders } from '../three/warmShaders';
 import formationPath from '../brand/formationPath.json';
 
@@ -23,19 +26,16 @@ export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: 
   scene.environment = environment.texture;
   const aurora = createAuroraCurtain(constrained || isTouch() || innerWidth < 768);
   const resources: {dispose():void}[] = [environment, aurora];
-  const dispose = () => { resources.forEach(r=>r.dispose()); renderer.dispose(); };
+  const dispose = () => { resources.forEach(r=>r.dispose()); releaseContext(renderer); };
   try {
-    // everything is requested at once: one after another, a first visit could miss the intro's time limit
-    const image=(name:string) => new THREE.TextureLoader().loadAsync(`/brand/${name}`);
-    const sides=['front','rear'];
-    const [[texture,rearTexture],[geometry,rearGeometry],flowMaps,phaseMaps,formationMaps]=await Promise.all([
-      Promise.all(sides.map(side=>image(`ribbon-pigment-${side}.webp`))),
-      Promise.all([loadRoundedRibbon('front'),loadRoundedRibbon('rear')]),
-      Promise.all(sides.map(side=>image(`colour-flow-${side}.png`))),
-      Promise.all(sides.map(side=>image(`colour-phase-${side}.png`))),
-      Promise.all(sides.map(side=>image(`formation-field-${side}.png`))),
-    ]);
+    // the downloads have been running since the page opened (main.tsx)
+    const assets=await loadIntroAssets();
     onLoaded?.();
+    const asTexture=(image:HTMLImageElement) => { const map=new THREE.Texture(image); map.needsUpdate=true; return map; };
+    const [texture,rearTexture]=assets.pigments.map(asTexture), flowMaps=assets.flows.map(asTexture),
+      phaseMaps=assets.phases.map(asTexture), formationMaps=assets.formations.map(asTexture);
+    const [geometry,rearGeometry]=await Promise.all(assets.ribbons.map(decodeRibbon));
+    releaseIntroAssets();
     texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     resources.push(texture);
     resources.push(geometry,rearGeometry);
@@ -63,7 +63,6 @@ export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: 
       formation.minFilter=THREE.LinearFilter; formation.magFilter=THREE.LinearFilter;
       resources.push(formation); formations.push(formation);
     }
-    const flowClock={value:0};
     // Keep incoming absorption anchored to the combined logo centre.
     geometry.computeBoundingBox(); rearGeometry.computeBoundingBox();
     const bounds=geometry.boundingBox!.clone().union(rearGeometry.boundingBox!);
@@ -108,7 +107,7 @@ export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: 
       orientation.targetPitch=Math.round(orientation.pitch/fullTurn)*fullTurn;
       orientation.returning=true;
     };
-    let width=1, height=1, scale=1, horizon=1;
+    let width=1, height=1, scale=1, horizon=1, quality=1;
     // Layout boxes without the scroll lift (`--hero-exit` translates the canvas and the stage): a resize while
     // scrolled — e.g. a phone's address bar showing or hiding — must not bake that offset into the logo.
     const untransformed = (element: HTMLElement) => {
@@ -122,7 +121,7 @@ export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: 
       width=Math.max(rect.width,1); height=Math.max(rect.height,1);
       // Bound the render buffer on Retina phones and large external displays.
       const pixelBudget=constrained ? 800_000 : isTouch() ? 2_500_000 : 5_000_000;
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, constrained ? 1 : 2, Math.sqrt(pixelBudget/(width*height))));
+      renderer.setPixelRatio(quality*Math.min(devicePixelRatio || 1, constrained ? 1 : 2, Math.sqrt(pixelBudget/(width*height))));
       renderer.setSize(width,height,false);
       camera.aspect=width/height; camera.position.z=height/(2*Math.tan(THREE.MathUtils.degToRad(13))); camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
@@ -133,12 +132,14 @@ export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: 
       const buffer=renderer.getDrawingBufferSize(new THREE.Vector2());
       aurora.layout(width,height,target.left-rect.left+target.width/2,target.top-rect.top+target.height/2,target.width,target.height,horizon,buffer.x,buffer.y);
     };
+    /** Draws fewer pixels when the device cannot keep up. False once there is nothing left to give. */
+    const lighten = () => { if (quality<=0.45) return false; quality=Math.max(0.45,quality*0.75); resize(); return true; };
     let lastFlowTime: number | undefined, energyClock=40;
     const render = (time: number, dt: number) => {
       // Use visible elapsed time, not the camera's capped physics delta: slow frames must not
       // slow the colour currents. Reset the gap after a hidden tab or a paused renderer.
       const elapsed=lastFlowTime===undefined ? dt : (time-lastFlowTime)/1000;
-      if (!reduced) flowClock.value += elapsed>=0 && elapsed<1 ? elapsed : Math.min(dt,0.05);
+      if (!reduced) advanceFlow(time);
       lastFlowTime=time;
       // Use elapsed wall time: the capped animation delta would make return-to-pose
       // take many seconds on a slow renderer. Cap long hidden-tab gaps separately.
@@ -204,6 +205,6 @@ export async function createArtworkBackdrop(canvas: HTMLCanvasElement, reduced: 
     // programs. All are ready before the intro starts, or they would be built (and freeze the page) half-way through it.
     const logoAs = (transparent:boolean) => [aurora.reflection,null].map(target => ({scene,camera,target,before:() => { face.transparent=rearFace.transparent=transparent; }}));
     await warmShaders(renderer,[...(reduced ? [] : logoAs(true)),...logoAs(false),...aurora.passes]);
-    return {state,orientation,water,scroll,absorptionTarget,formationTarget,beginRotation,rotate,resetRotation,resize,render,dispose};
+    return {state,orientation,water,scroll,absorptionTarget,formationTarget,beginRotation,rotate,resetRotation,resize,lighten,render,dispose};
   } catch(error) { dispose(); throw error; }
 }

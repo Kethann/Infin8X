@@ -38,6 +38,7 @@ const paths: Record<string, string> = {
   'nav-skills': 'M11.5 5l6.5 12H5zM2.5 13.6l5.6-1.4M16.25 12.75l5.25-2.9M16.25 12.75h5.5M16.25 12.75l5.25 2.9',
   'nav-contact': 'M4.5 5.5h15a1 1 0 011 1v9a1 1 0 01-1 1H11l-4.5 3.25V16.5h-2a1 1 0 01-1-1v-9a1 1 0 011-1zM8.5 11h7M8.5 13.5h4',
   'nav-home': 'M3 11L12 3l9 8M5 10v10h5v-6h4v6h5V10',
+  close: 'M6 6l12 12M18 6L6 18',
   replay: 'M4 12a8 8 0 108-8 8 8 0 00-5.7 2.3L4 8.5M4 4v4.5h4.5',
 };
 export type IconName = keyof typeof paths;

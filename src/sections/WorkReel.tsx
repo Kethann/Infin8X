@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import type { Project } from '../content/projects';
 import { accentVar } from '../content/sections';
+import { Icon } from '../components/Icon';
 import { TransitionLink } from '../components/PageTransition';
 
 const PAD = 8, GAP = 6;
@@ -19,15 +20,16 @@ const FOCUS: Record<string, number> = { 'kaaya-cafe': .3, 'dolly-design-studio':
  * device pixels, so the seams stay exactly even. A late frame slows the swing for a moment; it never jumps ahead.
  * Screenshots always cover their tile and only move by transform.
  */
-export function WorkReel({ list, expanded, manual, reduced, onPick }: {
-  list: Project[]; expanded: string | null; manual: boolean; reduced: boolean; onPick: (slug: string) => void;
+export function WorkReel({ list, columns, expanded, manual, reduced, onPick, onSwipe }: {
+  list: Project[]; columns: number; expanded: string | null; manual: boolean; reduced: boolean;
+  onPick: (slug: string) => void; /** a sideways swipe on a touch screen: 1 next, -1 previous */ onSwipe: (by: number) => void;
 }) {
   const frame = useRef<HTMLDivElement>(null);
-  const columns = Math.max(1, Math.ceil(Math.sqrt(list.length)));
   const rows = Math.max(1, Math.ceil(list.length / columns));
   const motion = useRef<{ aim: (index: number, speed: number, snap: boolean) => void } | null>(null);
   const intent = useRef(0);
   const pointer = useRef({ x: -1, y: -1, slug: '' });
+  const touch = useRef({ id: -1, x: 0, y: 0, active: false, swiped: false });
 
   useLayoutEffect(() => {
     const el = frame.current;
@@ -71,7 +73,7 @@ export function WorkReel({ list, expanded, manual, reduced, onPick }: {
       tile.dataset.fit = a < .72 ? 'mob' : a < 1.1 ? 'tab' : 'desk';
     });
     const step = (now: number) => {
-      const dt = Math.min(now - last, 34) / 1000; last = now;
+      const dt = Math.min(Math.max(now - last, 0), 34) / 1000; last = now;
       let moving = false;
       for (let i = 0; i < n; i++) {
         // exact critically damped step: stable at any frame rate
@@ -88,7 +90,7 @@ export function WorkReel({ list, expanded, manual, reduced, onPick }: {
       width = el.clientWidth; height = el.clientHeight;
       if (!width || !height) return;
       // each screenshot is laid out at the largest size it is shown at, then only ever scaled down
-      const wide = (width - PAD * 2) * .82, tall = (height - PAD * 2) * .74;
+      const wide = (width - PAD * 2) * (columns < 3 ? 1 : .82), tall = (height - PAD * 2) * .74;
       tiles.forEach(({ shots }) => shots.forEach((img) => {
         const [iw, ih] = SHOTS[img.dataset.shot as keyof typeof SHOTS];
         const base = img.dataset.shot === 'desk' ? Math.max(wide / iw, tall / ih) : tall / ih * 1.15;
@@ -130,21 +132,36 @@ export function WorkReel({ list, expanded, manual, reduced, onPick }: {
     window.clearTimeout(intent.current);
     intent.current = window.setTimeout(() => onPick(slug), INTENT_MS);
   };
+  // Touch: the first tap opens a tile, a tap on the open one enters the project, a sideways swipe turns to the next.
+  const onDown = (e: PointerEvent) => { touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY, active: e.pointerType === 'touch', swiped: false }; };
+  const onUp = (e: PointerEvent) => {
+    const t = touch.current;
+    if (!t.active || t.id !== e.pointerId) return;
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.3) { t.swiped = true; onSwipe(dx < 0 ? 1 : -1); }
+  };
+  const onTap = (e: MouseEvent, slug: string) => {
+    const t = touch.current;
+    if (!t.active || (!t.swiped && slug === expanded)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!t.swiped) onPick(slug);
+  };
   const onLeave = () => { window.clearTimeout(intent.current); pointer.current.slug = ''; };
 
   return (
-    <div ref={frame} className={`reel__split${expanded ? ' has-focus' : ''}`} onPointerLeave={onLeave}>
+    <div ref={frame} className={`reel__split${expanded ? ' has-focus' : ''}`} onPointerLeave={onLeave} onPointerDown={onDown} onPointerUp={onUp}>
       {list.map((p) => (
         <TransitionLink key={p.slug} to={`/work/${p.slug}`} aria-label={`${p.title}: view project`} draggable={false}
           className={`reel__slice${p.slug === expanded ? ' is-open' : ''}`} style={{ '--c': accentVar(p.accent) } as CSSProperties}
-          onPointerMove={(e: PointerEvent) => onMove(e, p.slug)}
+          onPointerMove={(e: PointerEvent) => onMove(e, p.slug)} onClickCapture={(e: MouseEvent) => onTap(e, p.slug)}
           onFocus={(e: { currentTarget: HTMLElement }) => { if (e.currentTarget.matches(':focus-visible')) onPick(p.slug); }}>
           <span className="reel__slice-view">
-            <img data-shot="desk" src={p.cover} alt="" decoding="async" draggable={false} />
-            {p.coverTablet && <img data-shot="tab" src={p.coverTablet} alt="" decoding="async" draggable={false} />}
-            {p.coverMobile && <img data-shot="mob" src={p.coverMobile} alt="" decoding="async" draggable={false} />}
+            <img data-shot="desk" loading="lazy" src={p.cover} alt="" decoding="async" draggable={false} />
+            {p.coverTablet && <img data-shot="tab" loading="lazy" src={p.coverTablet} alt="" decoding="async" draggable={false} />}
+            {p.coverMobile && <img data-shot="mob" loading="lazy" src={p.coverMobile} alt="" decoding="async" draggable={false} />}
           </span>
           <span className="reel__slice-tag">{p.name}</span>
+          <span className="reel__slice-go" aria-hidden="true"><Icon name="arrow" size={17} /></span>
         </TransitionLink>
       ))}
     </div>

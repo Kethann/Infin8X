@@ -17,6 +17,7 @@
  */
 import * as THREE from 'three';
 import { createFloatingLogos } from './floatingLogos';
+import { releaseContext } from './releaseContext';
 import { warmShaders } from './warmShaders';
 
 export interface LightFieldHandle { setProgress(p: number, scrollY: number): void; setVisible(v: number): void; setDim(d: number): void; setAccent(hex: string): void; dispose(): void }
@@ -615,7 +616,7 @@ export function startLightField(canvas: HTMLCanvasElement, opts: { quality: 'hig
       document.removeEventListener('visibilitychange', onVis);
       envTex.dispose(); rt.dispose(); dofMat.dispose(); dofQuad.geometry.dispose(); bloomA.dispose(); bloomB.dispose(); brightMat.dispose(); blurMat.dispose(); passQuad.geometry.dispose();
       sparkGeo.dispose(); sparkMat.dispose(); dustGeo.dispose(); dustMat.dispose(); logos.dispose();
-      quad.geometry.dispose(); leakMat.dispose(); renderer.dispose();
+      quad.geometry.dispose(); leakMat.dispose(); releaseContext(renderer);
     },
   };
 }

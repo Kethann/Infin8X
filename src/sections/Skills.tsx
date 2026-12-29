@@ -18,8 +18,8 @@ function Count({ to }: { to: number }) {
     if (still()) { setN(to); return; }
     const el = ref.current!;
     let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
       const t0 = performance.now();
       const step = (t: number) => { const k = Math.min(1, (t - t0) / 1400); setN(Math.round(to * (1 - Math.pow(1 - k, 4)))); if (k < 1) raf = requestAnimationFrame(step); };
@@ -122,6 +122,7 @@ export function Skills() {
                           <button type="button" className="chip__button" aria-pressed={active?.name === t.name} aria-describedby={categoryId}
                             onPointerMove={(event) => { if (event.pointerType === 'mouse' && hovered !== t) setHovered(t); }}
                             onPointerLeave={() => setHovered(null)}
+                            onClick={(event) => event.currentTarget.focus({ preventScroll: true }) /* Safari does not focus a tapped button */}
                             onFocus={() => { setHovered(null); setFocused(t); }} onBlur={() => setFocused(null)}>
                             <span className="chip__mark" aria-hidden="true"><SkillLogo name={t.name} /></span>
                             <span>{t.name}<span className="sr-only">: {t.note}</span></span>

@@ -24,7 +24,7 @@ export async function warmShaders(renderer: THREE.WebGLRenderer, jobs: WarmJob[]
   }
   renderer.setRenderTarget(previous);
   const until = performance.now() + 8000;   // never wait for ever: whatever is missing is then built at first use
-  while (performance.now() < until) {
+  while (performance.now() < until && !renderer.getContext().isContextLost()) {
     programs.forEach((program) => { if (program.isReady()) programs.delete(program); });
     if (!programs.size) return;
     await new Promise((next) => setTimeout(next, 16));

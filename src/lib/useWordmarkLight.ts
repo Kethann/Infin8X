@@ -11,7 +11,8 @@ export function useWordmarkLight(ref:RefObject<HTMLSpanElement>) {
   useEffect(()=>{
     const root=ref.current;
     if (!root) return;
-    const letters=Array.from(root.querySelectorAll<HTMLElement>('.brand-wordmark__end, .brand-wordmark__middle'));
+    // the 8 takes the light too: FlowMark.tsx draws the same strands into its canvas
+    const letters=Array.from(root.querySelectorAll<HTMLElement>('.brand-wordmark__end, .brand-wordmark__middle, .brand-wordmark__eight'));
     const timelines:(gsap.core.Timeline|undefined)[]=[];
     let hoverTracks:gsap.core.Tween[]=[];
     let hoverReveal:gsap.core.Timeline|undefined, hoverFade:gsap.core.Tween|undefined;
@@ -99,8 +100,8 @@ export function useWordmarkLight(ref:RefObject<HTMLSpanElement>) {
     };
     const revealed=()=>{ready=true;playback();};
     const visibility=()=>playback();
-    const observer=typeof IntersectionObserver!=='undefined' ? new IntersectionObserver(([entry])=>{
-      visible=entry.isIntersecting;playback();
+    const observer=typeof IntersectionObserver!=='undefined' ? new IntersectionObserver((entries)=>{
+      visible=entries[entries.length - 1].isIntersecting;playback();
     },{threshold:0.1}) : undefined;
     if (observer) observer.observe(root); else visible=true;
     const resize=typeof ResizeObserver!=='undefined' ? new ResizeObserver(measure) : undefined;

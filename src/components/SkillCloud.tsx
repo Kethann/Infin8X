@@ -77,7 +77,7 @@ export function SkillCloud({ items, active }: { items: SkillItem[]; active: Skil
   }, [spotlight, running]);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    const observer = new IntersectionObserver(entries => setVisible(entries[entries.length - 1].isIntersecting));
     observer.observe(ref.current!);
     const onVisibility = () => setHidden(document.hidden);
     document.addEventListener('visibilitychange', onVisibility);

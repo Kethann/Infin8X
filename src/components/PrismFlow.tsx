@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { isConstrained, isLowEnd, prefersReducedMotion } from '../lib/env';
 import type { LightFieldHandle as PrismFlowHandle } from '../three/lightField';
@@ -9,18 +9,26 @@ import type { LightFieldHandle as PrismFlowHandle } from '../three/lightField';
  */
 export function PrismFlow({ home }: { home: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // phones drop graphics contexts in background tabs: the light is rebuilt on a fresh canvas once the page is seen again
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const canvas = ref.current!;
     if (isLowEnd()) { canvas.classList.add('prismflow--fallback'); return; }
     let handle: PrismFlowHandle | null = null, disposed = false;
     const cleanups: (() => void)[] = [];
+    const again = () => {
+      let timer = 0;
+      const seen = () => { window.clearTimeout(timer); if (!document.hidden) timer = window.setTimeout(() => setAttempt((n) => n + 1), 400); };
+      seen(); document.addEventListener('visibilitychange', seen);
+      cleanups.push(() => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', seen); });
+    };
     const start = () => import('../three/lightField').then(({ startLightField }) => {
       if (disposed) return;
       try {
         // phones, tablets and modest machines: the compressed budget (fewer particles and logos, lower resolution, 30 fps)
         handle = startLightField(canvas, { quality: isConstrained() ? 'low' : 'high', reduced: prefersReducedMotion(),
           // a lost GPU context shows the still CSS version instead of a frozen or blank canvas
-          onLost: () => { canvas.style.opacity = ''; canvas.classList.add('prismflow--fallback'); } });
+          onLost: () => { canvas.style.opacity = ''; canvas.classList.add('prismflow--fallback'); if (attempt < 2) again(); } });
       } catch (err) { console.warn('[background] falling back to the still version', err); canvas.classList.add('prismflow--fallback'); return; }
       // the background has no clock of its own: it moves only by the distance scrolled (and sleeps otherwise)
       const st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => handle?.setProgress(s.progress, s.scroll()),
@@ -44,7 +52,7 @@ export function PrismFlow({ home }: { home: boolean }) {
       cleanups.push(() => window.removeEventListener('infin8x:sections-ready', accents));
     });
     // home: load after the intro so it never competes with the hero; inner pages: right away
-    if (home) {
+    if (home && !attempt) {
       // fetch and parse the background module while the intro plays (network/CPU idle time), so it starts instantly after
       const warm = () => { import('../three/lightField').catch(() => {}); };
       const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -57,7 +65,7 @@ export function PrismFlow({ home }: { home: boolean }) {
       cleanups.push(() => { clearTimeout(t); window.removeEventListener('infin8x:intro-done', go); });
     } else start();
     return () => { disposed = true; cleanups.forEach((f) => f()); handle?.dispose(); };
-  }, [home]);
+  }, [home, attempt]);
   // the canvas, then a dark-tinted frosted glass layer between it and the content
-  return <><canvas ref={ref} className="prismflow" aria-hidden="true" /><div className="prismflow-veil" aria-hidden="true" /></>;
+  return <><canvas key={attempt} ref={ref} className="prismflow" aria-hidden="true" /><div className="prismflow-veil" aria-hidden="true" /></>;
 }

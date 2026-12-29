@@ -304,12 +304,12 @@ export function Process() {
               <path d={`M${CX - 3.5} 140V258`} className="pen__clip-line" />
               <circle cx={CX} cy={122} r={21} fill="url(#pen-gold)" />
               <circle cx={CX} cy={122} r={17} fill="url(#pen-enamel)" />
-              <image href="/brand/infinity-extracted.webp" x={CX - 14} y={117.3} width={28} height={9.4} preserveAspectRatio="xMidYMid meet" />
+              <image href="/brand/wordmark-flow-source.png" x={CX - 14} y={117.3} width={28} height={9.4} preserveAspectRatio="xMidYMid meet" />
               <circle cx={CX} cy={122} r={17} className="pen__glass" />
               {/* the nib: gold, a steel plate with the mark etched in, breather hole and slit */}
               <path d={NIB} fill="url(#pen-gold)" />
               <path d={NIB_PLATE} fill="url(#pen-steel)" />
-              <image href="/brand/infinity-extracted.webp" x={CX - 10} y={738 + DROP} width={20} height={6.7} className="pen__etch" />
+              <image href="/brand/wordmark-flow-source.png" x={CX - 10} y={738 + DROP} width={20} height={6.7} className="pen__etch" />
               <circle cx={CX} cy={790 + DROP} r={3.4} fill="#120c03" />
               <path d={`M${CX} ${793 + DROP}V${TIP - 3}`} className="pen__slit" />
 

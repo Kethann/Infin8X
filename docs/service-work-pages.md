@@ -25,3 +25,7 @@ Route dissolves accept the latest click instead of discarding input while busy. 
 Run npm run build, then start the local server and run npm run check:work.
 
 Browser regression checks cover 390 / 768 / 1440px layouts, rapid service switching, phone menu closure, project images and recordings, project-to-Contact navigation, and sample payment/menu/reset behaviour. Screenshots were visually reviewed. The app retains its existing Three.js bundle-size warning.
+
+## Project page layout (December 2026)
+
+Name, a one-line hook, a short summary and the main buttons come first, then a facts strip (what it is, what we did, where to find it). Screenshots open in a viewer over the page (`src/components/Lightbox.tsx`): arrows, arrow keys or a swipe to turn, Esc or a tap outside to close. The page ends with "Discuss a project", the previous and next projects with pictures, and related work.

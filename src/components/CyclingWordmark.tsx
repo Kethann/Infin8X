@@ -1,114 +1,91 @@
-import { useEffect, useId, useRef } from 'react';
-import gsap from 'gsap';
+import { useEffect, useRef } from 'react';
 import { brand } from '../content/site';
 import { BrandWordmark } from './BrandWordmark';
 import { useReducedMotion } from '../lib/useReducedMotion';
+import { aperture, clamp, columns, COLUMNS, distances, easeInOut, fromBelow, vary } from '../lib/wordmarkColumns';
 
-const columns=Array.from({length:48},(_,index)=>index);
-const cadence=4.8;
+/** Seconds from one change to the next, and how long a change takes. */
+const CADENCE = 4.8, CHANGE = 1.35;
+const glows = columns.filter((index) => index % 4 === 0);
 
-/** Both faces occupy one fixed footprint; only their vertical apertures change. */
+/**
+ * "Infin8X" and "Infinite Experience" take turns in one fixed footprint. What is shown is worked out from the elapsed time
+ * alone, every frame, so a pause, a slow frame or a hidden tab can never leave the name stuck half-way between the two.
+ */
 export function CyclingWordmark() {
-  const ref=useRef<HTMLSpanElement>(null);
-  const id=`wordmark-cycle-${useId().replace(/:/g,'')}`;
-  const reduced=useReducedMotion();
-  useEffect(()=>{
-    const root=ref.current!;
-    const faces=Array.from(root.querySelectorAll<HTMLElement>('[data-cycle-face]'));
-    const beams=Array.from(root.querySelectorAll<HTMLElement>('[data-cycle-glow]'));
-    const slices=faces.map((_,index)=>Array.from(root.querySelectorAll<SVGRectElement>(`[data-cycle-slice="${index}"]`)));
-    let ready=!!root.closest('.hero.is-settled'), visible=false, started=false;
-    const reset=()=>{
-      faces.forEach((face,index)=>{
-        gsap.set(face,{opacity:index===0?1:0,clearProps:'filter'});
-        face.style.pointerEvents=index===0?'auto':'none';
-        gsap.set(slices[index],{attr:{y:0,height:index===0?1:0}});
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const root = ref.current!;
+    const faces = [...root.querySelectorAll<HTMLElement>('[data-cycle-face]')];
+    const beams = [...root.querySelectorAll<HTMLElement>('[data-cycle-glow]')];
+    const open = new Float64Array(COLUMNS);
+    let ready = !!root.closest('.hero.is-settled'), visible = false, frame = 0, last = 0, elapsed = 0, resting = -1, moving = false;
+    let far: number[] = [];
+    const rest = (shown: number) => {
+      if (resting === shown) return;
+      resting = shown; moving = false;
+      faces.forEach((face, index) => {
+        face.style.clipPath = ''; face.style.opacity = index === shown ? '1' : '0'; face.style.pointerEvents = index === shown ? 'auto' : 'none';
       });
-      root.dataset.wordmarkState='brand';
-      gsap.set(beams,{opacity:0});
+      beams.forEach((beam) => { beam.style.opacity = '0'; });
+      root.dataset.wordmarkState = shown === 0 ? 'brand' : 'experience';
     };
-    reset();
-    if(reduced)return reset;
-    const timeline=gsap.timeline({paused:true,repeat:-1});
-    // A real hold tween retains its remaining time when the tab/hero is hidden.
-    const openingHold=gsap.to({},{duration:cadence,paused:true,onComplete:()=>{timeline.play();}});
-    const transition=(from:number,to:number,at:number)=>{
-      timeline.call(()=>{
-        root.dataset.wordmarkState='transition';
-        faces[from].style.pointerEvents='none';
+    const show = () => {
+      const turn = Math.floor(elapsed / CADENCE), t = elapsed - turn * CADENCE, to = turn % 2, from = 1 - to;
+      if (turn === 0 || t >= CHANGE) { rest(to); return; }
+      if (!moving) {
+        moving = true; resting = -1; far = distances(faces[0]);
+        root.dataset.wordmarkState = 'transition';
+        faces.forEach((face) => { face.style.pointerEvents = 'none'; face.style.opacity = '1'; });
         // Clear a hover gracefully before hiding its face.
         faces[from].querySelector('.brand-wordmark')?.dispatchEvent(new Event('pointerleave'));
-      },[],at);
-      timeline.set(faces[to],{opacity:1,filter:'brightness(1.06)',immediateRender:false},at);
-      columns.forEach(index=>{
-        const distance=Math.abs(index-23.5)/23.5;
-        const hash=Math.sin((index+1)*127.1)*43758.5453;
-        const variation=hash-Math.floor(hash);
-        const stagger=distance*.24+variation*.025;
-        const fromBelow=index%3===0;
-        timeline.to(slices[from][index],{attr:{y:fromBelow?0:1,height:0},duration:.55,ease:'sine.inOut'},at+stagger*.65);
-        timeline.fromTo(slices[to][index],{attr:{y:fromBelow?1:0,height:0}},
-          {attr:{y:0,height:1},duration:.72,ease:'sine.inOut',immediateRender:false},at+.24+stagger);
-        // Stable, subdued filaments follow the longer overlapping reveal.
-        // Keep each flare on its own column, with a soft head and a long fade.
-        timeline.fromTo(beams[index],{opacity:0,yPercent:fromBelow?18:-18,scaleY:1.05},
-          {opacity:index%4===0?.18+variation*.1:0,yPercent:0,scaleY:.85,
-            duration:.22,ease:'sine.out',immediateRender:false},at+.2+stagger)
-          .to(beams[index],{opacity:0,scaleY:.25,duration:.6,ease:'sine.inOut'},at+.42+stagger);
-      });
-      timeline.set(faces[from],{opacity:0},at+.75)
-        .to(faces[to],{filter:'brightness(1)',duration:.8,ease:'sine.out'},at+.3)
-        .call(()=>{
-          root.dataset.wordmarkState=to===0?'brand':'experience';
-          faces[to].style.pointerEvents='auto';
-        },[],at+1.32);
-    };
-    transition(0,1,0);
-    transition(1,0,cadence);
-    // Give both faces a readable hold between the soft reveals.
-    timeline.call(()=>{},[],cadence*2);
-    const playback=()=>{
-      const active=ready&&visible&&!document.hidden;
-      if(active&&!started){started=true;openingHold.play();}
-      else if(started){
-        openingHold.paused(!active);
-        if(openingHold.progress()===1)timeline.paused(!active);
       }
+      const at = columns.map((index) => far[index] * .24 + vary[index] * .025);
+      columns.forEach((index) => { open[index] = 1 - easeInOut((t - at[index] * .65) / .55); });
+      aperture(faces[from], open, true);
+      columns.forEach((index) => { open[index] = easeInOut((t - .14 - at[index]) / .74); });
+      aperture(faces[to], open);
+      // Subdued filaments, each on its own strip, follow the longer overlapping reveal.
+      beams.forEach((beam, i) => {
+        const index = glows[i], rise = clamp((t - .1 - at[index]) / .22), fall = easeInOut((t - .32 - at[index]) / .6);
+        beam.style.opacity = (rise * (1 - fall) * (.18 + vary[index] * .1)).toFixed(3);
+        beam.style.transform = `translateY(${((1 - rise) * (fromBelow(index) ? 18 : -18)).toFixed(1)}%) scaleY(${(1.05 - .2 * rise - .6 * fall).toFixed(3)})`;
+      });
     };
-    const revealed=()=>{ready=true;playback();};
-    const observer=new IntersectionObserver(([entry])=>{
-      visible=entry.isIntersecting;playback();
-    },{threshold:.1});
+    rest(0);
+    if (reduced) return;
+    const tick = (now: number) => {
+      // a frame's timestamp can be a moment older than the start: never count backwards
+      elapsed += Math.min(Math.max(now - last, 0) / 1000, .05); last = now;
+      show();
+      frame = requestAnimationFrame(tick);
+    };
+    const playback = () => {
+      const active = ready && visible && !document.hidden;
+      if (active && !frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+      else if (!active && frame) { cancelAnimationFrame(frame); frame = 0; }
+    };
+    const revealed = () => { ready = true; playback(); };
+    // the newest entry counts: a busy page delivers several at once, and the oldest may say "not visible"
+    const observer = new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; playback(); }, { threshold: .1 });
     observer.observe(root);
-    window.addEventListener('infin8x:intro-done',revealed);
-    document.addEventListener('visibilitychange',playback);
-    return ()=>{
-      openingHold.kill();timeline.kill();observer.disconnect();
-      window.removeEventListener('infin8x:intro-done',revealed);
-      document.removeEventListener('visibilitychange',playback);
-      reset();
+    window.addEventListener('infin8x:intro-done', revealed);
+    document.addEventListener('visibilitychange', playback);
+    return () => {
+      cancelAnimationFrame(frame); observer.disconnect();
+      window.removeEventListener('infin8x:intro-done', revealed);
+      document.removeEventListener('visibilitychange', playback);
+      resting = -1; rest(0);
     };
-  },[reduced]);
+  }, [reduced]);
 
   return <span ref={ref} className="wordmark-cycle" role="img" aria-label={`${brand.name} — ${brand.reading}`} data-wordmark-state="brand">
-    <svg className="wordmark-reveal__definitions" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={`${id}-down`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="white"/><stop offset=".9" stopColor="white"/><stop offset="1" stopColor="white" stopOpacity="0"/>
-        </linearGradient>
-        <linearGradient id={`${id}-up`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="white" stopOpacity="0"/><stop offset=".1" stopColor="white"/><stop offset="1" stopColor="white"/>
-        </linearGradient>
-        {[0,1].map(face=><mask key={face} id={`${id}-${face}`} maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1">
-          {columns.map(index=><rect key={index} data-cycle-slice={face} x={index/48} y="0" width={1/48+.0005} height={face===0?1:0} fill={`url(#${id}-${index%3===0?'up':'down'})`}/>)}
-        </mask>)}
-      </defs>
-    </svg>
-    <span className="wordmark-cycle__brand" data-cycle-face="0" aria-hidden="true" style={{maskImage:`url(#${id}-0)`,WebkitMaskImage:`url(#${id}-0)`}}><BrandWordmark/></span>
-    <span className="wordmark-cycle__experience" data-cycle-face="1" aria-hidden="true" style={{maskImage:`url(#${id}-1)`,WebkitMaskImage:`url(#${id}-1)`}}>{brand.reading}</span>
+    <span className="wordmark-cycle__brand" data-cycle-face="0" aria-hidden="true"><BrandWordmark/></span>
+    <span className="wordmark-cycle__experience" data-cycle-face="1" aria-hidden="true">{brand.reading}</span>
     <span className="wordmark-cycle__glows" aria-hidden="true">
-      {columns.map(index=><span key={index} data-cycle-glow style={{left:`${(index+.5)/48*100}%`,
-        color:index%5===0?'#edb8eb':index%3===0?'#b6a4ff':'#9acbff',width:index%4===0?'1.25px':'.75px'}}/>)}
+      {glows.map(index=><span key={index} data-cycle-glow style={{left:`${(index+.5)/COLUMNS*100}%`,
+        color:index%5===0?'#edb8eb':index%3===0?'#b6a4ff':'#9acbff',width:'1.25px'}}/>)}
     </span>
   </span>;
 }
