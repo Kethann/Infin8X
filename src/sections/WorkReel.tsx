@@ -14,8 +14,8 @@ const OPEN_COL = 2.6, OPEN_ROW = 2.3;
 const COLLAGE_COL = 2, COLLAGE_TILE = [2.5, 3.1];
 /** resting heights differ a little, so it reads as a collage and not as a table */
 const RESTING = [1.2, 1.15, 1.1, .9, 1.05];
-/** The one screenshot each project keeps in the collage: which capture, the part that stays in view across and down, how much closer. Default: tablet, centred. */
-const KEEP: Record<string, { shot?: 'tab' | 'mob'; fx?: number; fy?: number; zoom?: number }> = { 'kaaya-cafe': { shot: 'mob', fy: 0 }, unicre8: { fx: 0 }, ka: { zoom: 1.15 }, shothut: { fy: .14 } };
+/** The one screenshot each project keeps in the collage: which capture and the part that stays in view across and down. Default: tablet, centred. */
+const KEEP: Record<string, { shot?: 'tab' | 'mob'; fx?: number; fy?: number}> = { 'kaaya-cafe': { shot: 'mob', fy: 0 }, unicre8: { fx: 0 }, shothut: { fy: .14 } };
 /**
  * Spring speeds: the automatic turn swings slowly, a visitor's own choice answers sooner. Critically damped, so never bouncy.
  * The springs follow an eased target, not the target itself, so a swing also starts softly, even when it changes course midway.
@@ -87,7 +87,7 @@ export function WorkReel({ list, collage, columns, expanded, manual, reduced, on
           const base = Number(img.dataset.base) || 1;
           // from the exact place, not the rounded one; a pixel larger, so rounding never uncovers an edge
           const keep = collage ? KEEP[list[i].slug] : undefined;
-          const scale = cover((t.w + 1.5) / iw, (t.h + 1.5) / ih) * (keep?.zoom ?? 1);
+          const scale = cover((t.w + 1.5) / iw, (t.h + 1.5) / ih);
           const fy = keep?.fy ?? (img.dataset.shot === 'desk' ? FOCUS[list[i].slug] ?? .4 : .5);
           img.style.transform = `translate3d(${t.x - x - .75 + (t.w + 1.5 - iw * scale) * (keep?.fx ?? .5)}px, ${t.y - y - .75 + (t.h + 1.5 - ih * scale) * fy}px, 0) scale(${scale / base})`;
         }

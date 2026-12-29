@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 import gsap from 'gsap';
 import { useReducedMotion } from './useReducedMotion';
+import { isConstrained } from './env';
 
 const colours=['121 181 255','175 145 255','235 147 218','157 198 255'];
 const between=(min:number,max:number)=>min+Math.random()*(max-min);
@@ -14,6 +15,15 @@ export function useWordmarkLight(ref:RefObject<HTMLSpanElement>) {
     // the 8 takes the light too: FlowMark.tsx draws the same strands into its canvas
     const letters=Array.from(root.querySelectorAll<HTMLElement>('.brand-wordmark__end, .brand-wordmark__middle, .brand-wordmark__eight'));
     const timelines:(gsap.core.Timeline|undefined)[]=[];
+    // Every step restyles the letters. Phones and modest machines take it at 30 fps: the timelines stay paused and are moved by hand.
+    const budget=isConstrained();
+    let beat=0;
+    const drive=()=>{
+      const now=performance.now();
+      if (now-beat<29) return;
+      const gap=Math.min((now-beat)/1000,.1);beat=now;
+      if (active()) timelines.slice().forEach(tl=>{tl?.totalTime(tl.totalTime()+gap);});
+    };
     let hoverTracks:gsap.core.Tween[]=[];
     let hoverReveal:gsap.core.Timeline|undefined, hoverFade:gsap.core.Tween|undefined;
     let hovering=false, disposed=false, visible=false, started=false;
@@ -91,11 +101,11 @@ export function useWordmarkLight(ref:RefObject<HTMLSpanElement>) {
         .to(root,{[phase]:upward?-1.45:1.1,duration,ease:'sine.inOut'},wait)
         .to(root,{[strength]:between(0.65,0.85),duration:duration*0.2,ease:'sine.inOut'},wait)
         .to(root,{[strength]:0,duration:duration*0.25,ease:'sine.inOut'},wait+duration*0.75);
-      if (active()) tl.play();
+      if (!budget&&active()) tl.play();
     };
     const playback=()=>{
       if (active()&&!started&&!reduced) {started=true;pass(0,true);pass(1,true);}
-      timelines.forEach(tl=>tl?.paused(!active()));
+      if (!budget) timelines.forEach(tl=>tl?.paused(!active()));
       if (!active()) clearHover(true);
     };
     const revealed=()=>{ready=true;playback();};
@@ -114,9 +124,10 @@ export function useWordmarkLight(ref:RefObject<HTMLSpanElement>) {
     root.addEventListener('pointermove',pointer);
     root.addEventListener('pointerleave',leave);
     root.addEventListener('pointercancel',leave);
+    if (budget&&!reduced) gsap.ticker.add(drive);
     measure();document.fonts.ready.then(measure);playback();
     return ()=>{
-      disposed=true;clearHover(true);timelines.forEach(tl=>tl?.kill());observer?.disconnect();resize?.disconnect();
+      disposed=true;gsap.ticker.remove(drive);clearHover(true);timelines.forEach(tl=>tl?.kill());observer?.disconnect();resize?.disconnect();
       window.removeEventListener('resize',measure);
       window.removeEventListener('infin8x:intro-done',revealed);
       window.removeEventListener('blur',blur);

@@ -451,8 +451,6 @@
 .reel__slice-go { position: absolute; z-index: 2; right: 10px; bottom: 10px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
   color: #0a0f1c; background: #eef2fa; box-shadow: 0 6px 18px -6px rgba(0,0,0,.7); opacity: 0; transform: scale(.7); transition: opacity .3s ease, transform .5s var(--ease-out); }
 .reel__slice.is-open .reel__slice-go { opacity: 1; transform: none; transition-delay: .35s; }
-.reel__hint { margin-top: 12px; text-align: center; font: 500 .8125rem/1.4 var(--font-read); color: #9fabc0; }
-@media (hover: hover) { .reel__hint { display: none; } }
 /* the details */
 .reel__infos { display: grid; min-width: 0; }
 .reel__nav { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 14px; }

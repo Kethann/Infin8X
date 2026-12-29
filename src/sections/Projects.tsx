@@ -12,7 +12,7 @@ import { useReducedMotion } from '../lib/useReducedMotion';
 /** Three columns of tiles from here up, a two-column collage on phones; the details move beside the screen at SIDE. */
 const WIDE = '(min-width: 600px)', SIDE = '(min-width: 960px)';
 /** How long each project stays open before another one takes over (the swing itself lives in WorkReel.tsx). */
-const TURN_MS = 3400;
+const TURN_MS = 2600;
 /** On touch screens nothing "leaves" a chosen project: the slideshow picks up again after this long. */
 const TOUCH_HOLD_MS = 7000;
 
@@ -55,7 +55,7 @@ export function Projects() {
     if (!running) return;
     let timer = 0;
     const next = () => {
-      // phones: in order, so the turn follows the progress lines and a swipe
+      // phones: in order, the same way a swipe goes
       if (!wide) { setActive(slug => list[(list.findIndex(p => p.slug === slug) + 1) % list.length].slug); return; }
       let left = bag.current.filter(slug => slug !== activeSlug);
       if (!left.length) left = list.map(p => p.slug).filter(slug => slug !== activeSlug);
@@ -79,7 +79,8 @@ export function Projects() {
   /* every project's details share one place and dissolve into each other; only the current one can be reached */
   const infos = active && <div key="infos" className="reel__infos" onPointerEnter={(e) => { if (e.pointerType !== 'touch') focusOn(active.slug); }}
     onFocus={(e) => { if (e.target.matches(':focus-visible')) focusOn(active.slug); }}>
-    {list.length > 1 && <div className="reel__nav">
+    {/* phones go without the lines and arrows (on request): a tap or a sideways swipe turns to another project */}
+    {wide && list.length > 1 && <div className="reel__nav">
       {/* one line per project; the current one fills while it is open */}
       <div className="reel__steps" data-run={running || undefined} style={{ '--turn': `${TURN_MS}ms` } as CSSProperties}>
         {list.map((p) => <button key={p.slug} type="button" aria-label={`${work.show} ${p.name}`} aria-current={p.slug === active.slug || undefined}
@@ -109,7 +110,6 @@ export function Projects() {
   const stage = active && (
     <div key="stage" className="reel__stage" ref={splitRef}>
       <WorkReel list={list} collage={!wide} columns={3} expanded={expanded} manual={hovered !== null} reduced={reduced} onPick={focusOn} onSwipe={turn} />
-      <p className="reel__hint" aria-hidden="true">{work.touchHint}</p>
     </div>
   );
 

@@ -321,8 +321,9 @@
     .chapter__ghost { animation: ghost-drift 14s ease-in-out infinite alternate, ghost-flow linear both;
       animation-timeline: auto, view(); animation-range: normal, cover 0% cover 100%; animation-composition: replace, add; }
   }
-  /* held while the header is out of view (usePauseAway.ts) */
-  .chapter[data-away] .chapter__ghost { animation-play-state: paused, running; }
+  /* held while the header is out of view (usePauseAway.ts); on touch screens only scrolling moves it: the drift repaints
+     the big letters every frame, which slow phones need for the Work slideshow */
+  .chapter[data-away] .chapter__ghost, .touch .chapter__ghost { animation-play-state: paused, running; }
 }
 @keyframes ghost-drift { from { background-position: 0 0, 0% 0; } to { background-position: 0 0, 40% 0; } }
 @keyframes ghost-flow { from { background-position: 0 0, 0% 0; } to { background-position: 0 0, 60% 0; } }
@@ -339,20 +340,20 @@
 /* ---------- reveals (only when motion is allowed: html.motion) ----------
    No blur-in. Blocks rise and settle; titles rise line by line out of a mask; section names are drawn on by a wipe that
    travels left to right like the light. Expo-out, 40–60 ms staggers. */
-:is(.motion .section, .motion .footer) [data-reveal]:not([data-reveal='words']):not([data-reveal='draw']) { opacity: 0; transform: translate3d(0, 22px, 0);
+:is(.motion .section, .motion .footer) [data-reveal]:not([data-reveal='words']):not([data-reveal='draw']) { opacity: 0; transform: translate(0, 22px);
   transition: opacity .8s var(--ease-out) var(--rd, 0ms), transform 1.1s var(--ease-out) var(--rd, 0ms); }
 :is(.motion .section, .motion .footer) [data-reveal].is-in:not([data-reveal='words']):not([data-reveal='draw']) { opacity: 1; transform: none; }
 /* section name: wipe on */
-.motion .section .chapter__ghost[data-reveal]:not([data-reveal='words']) { opacity: 1; transform: translate3d(-.04em, 0, 0);
+.motion .section .chapter__ghost[data-reveal]:not([data-reveal='words']) { opacity: 1; transform: translate(-.04em, 0);
   clip-path: inset(-250% 100% -250% -60%); transition: clip-path 1.6s var(--ease-light) var(--rd, 0ms), transform 1.8s var(--ease-out) var(--rd, 0ms); }
 .motion .section .chapter__ghost[data-reveal].is-in:not([data-reveal='words']) { transform: none; clip-path: inset(-250% -60% -250% -60%); }
 /* titles: each word rises out of its own mask */
 .motion :is(.chapter__title, .about__core, .footer__line)[data-reveal='words'] .w { clip-path: inset(-.35em -.25em -.2em -.25em); }
-.motion :is(.chapter__title, .about__core, .footer__line)[data-reveal='words'] .w > span { transform: translate3d(0, 140%, 0);
+.motion :is(.chapter__title, .about__core, .footer__line)[data-reveal='words'] .w > span { transform: translate(0, 140%);
   transition: transform 1.15s var(--ease-out); transition-delay: calc(var(--rd, 0ms) + 120ms + var(--wi, 0) * 45ms); }
 .motion :is(.chapter__title, .about__core, .footer__line)[data-reveal='words'].is-in .w > span { transform: none; }
 /* other word-by-word text (leads): a soft rise, no blur */
-.motion [data-reveal='words']:not(:is(.chapter__title, .about__core, .footer__line)) .w { opacity: 0; transform: translate3d(0, .4em, 0);
+.motion [data-reveal='words']:not(:is(.chapter__title, .about__core, .footer__line)) .w { opacity: 0; transform: translate(0, .4em);
   transition: opacity .9s var(--ease-out), transform 1.1s var(--ease-out); transition-delay: calc(var(--rd, 0ms) + 300ms + var(--wi, 0) * 22ms); }
 .motion [data-reveal='words'].is-in:not(:is(.chapter__title, .about__core, .footer__line)) .w { opacity: 1; transform: none; }
 /* the light band crosses the title once it has landed */

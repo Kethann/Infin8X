@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const base=process.argv[2]??'http://127.0.0.1:5174';
 const isolate=process.argv.includes('--isolate-hero');
-const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({executablePath:process.env.CHROME??'/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader']});
 const errors=[];
 try {
  for(const [width,height] of [[960,700],[390,844]]){

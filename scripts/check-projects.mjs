@@ -14,10 +14,26 @@ try {
     await show();
     const first = await open();
     await page.waitForFunction((was) => [...document.querySelectorAll('.reel__slice')].findIndex((tile) => tile.classList.contains('is-open')) !== was, first, { timeout: 9000 });
-    await page.locator('.reel__turn').last().click(); await page.waitForTimeout(900);
-    const at = await open();
-    await page.locator('.reel__turn').first().click(); await page.waitForTimeout(900);
-    assert.equal(await open(), (at + 4) % 5, `${width}: previous goes back one`);
+    const phone = width < 600;
+    assert.equal(await page.locator('.reel__turn, .reel__steps button').count(), phone ? 0 : 7, `${width}: lines and arrows, but not on phones`);
+    if (phone) {
+      // a sideways swipe, as the browser reports it
+      const swipe = (from, to) => page.evaluate(([from, to]) => {
+        const tile = document.querySelector('.reel__slice.is-open'), at = (type, x) => tile.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 5, pointerType: 'touch', clientX: x, clientY: 300 }));
+        at('pointerdown', from); at('pointerup', to);
+      }, [from, to]);
+      await swipe(300, 180); await page.waitForTimeout(900);
+      const at = await open();
+      await swipe(180, 300); await page.waitForTimeout(900);
+      assert.equal(await open(), (at + 4) % 5, `${width}: a swipe back goes back one`);
+      // the name fades in once the tile has opened; it is the only one
+      await page.waitForFunction(() => { const shown = [...document.querySelectorAll('.reel__slice-tag')].filter((tag) => getComputedStyle(tag).opacity > .5); return shown.length === 1 && shown[0].closest('.is-open'); }, null, { timeout: 5000 });
+    } else {
+      await page.locator('.reel__turn').last().click(); await page.waitForTimeout(900);
+      const at = await open();
+      await page.locator('.reel__turn').first().click(); await page.waitForTimeout(900);
+      assert.equal(await open(), (at + 4) % 5, `${width}: previous goes back one`);
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${width}: no sideways scroll`);
     await show(); await page.waitForTimeout(200);
     const tile = async (index) => { const box = await page.locator('.reel__slice').nth(index).boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
@@ -30,7 +46,7 @@ try {
     } else await page.mouse.click(...await tile(await open()));
     await page.waitForURL('**/work/*');
     assert.deepEqual(errors, []);
-    console.log(`Passed ${width}px: moves by itself, previous/next, tile opens its project.`);
+    console.log(`Passed ${width}px: moves by itself, ${phone ? 'swipe' : 'previous/next'}, tile opens its project.`);
     await context.close();
   }));
 } finally { await browser.close(); }

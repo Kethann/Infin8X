@@ -45,7 +45,7 @@ export const projects: Project[] = [
     idea: 'Create one home for the digital marketing agency’s services and work.', delivered: '[PLACEHOLDER: delivered result]',
     timeline: tl('[PLACEHOLDER]', '[PLACEHOLDER]', '[PLACEHOLDER]'), url: 'https://uc8.vercel.app/' },
   { hook: 'Art on one side, engineering on the other.', summary: 'Graphic design, apps, robotics and film publicity in one portfolio. It opens on a KA mark lit like crystal, and a panda assistant is there to chat.', slug: 'ka', name: 'KA', discipline: 'Creative portfolio', title: 'KA — Creative portfolio website', category: 'Web', accent: 'red',
-    outcome: '[PLACEHOLDER: outcome]', tags: ['Portfolio', 'Motion', 'Development'], cover: '/work/kethan.webp', coverMobile: '/work/kethan-mobile.webp', coverTablet: '/work/kethan-tablet.webp', status: '[CONFIRM public / permission]',
+    outcome: '[PLACEHOLDER: outcome]', tags: ['Portfolio', 'Motion', 'Development'], cover: '/work/kethan.webp', coverMobile: '/work/kethan-mobile.webp', coverTablet: '/work/ka-original.webp', status: '[CONFIRM public / permission]',
     idea: 'One home for graphic design, UI/UX, full-stack and robotics work.', delivered: '[PLACEHOLDER: delivered result]',
     timeline: tl('[PLACEHOLDER]', '[PLACEHOLDER]', '[PLACEHOLDER]'), url: 'https://kethan.pages.dev/' },
   { hook: 'Made of moments, meant to be shared.', summary: 'Guests scan a code, take a selfie and find their own photos. Printed albums play video, and everything carries the studio’s own name.', slug: 'shothut', name: 'ShotHut', discipline: 'Photo studio platform', title: 'ShotHut — Photo studio platform', category: 'Web', accent: 'violet',

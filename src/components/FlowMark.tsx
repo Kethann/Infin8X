@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import palette from '../brand/flowPalette.json';
 import { useReducedMotion } from '../lib/useReducedMotion';
 import { advanceFlow, flowClock } from '../lib/flowClock';
+import { isConstrained } from '../lib/env';
 
 const smooth = (a: number, b: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - a) / (b - a)));
@@ -49,7 +50,8 @@ export function FlowMark() {
     if (!context) return;
     const word = canvas.closest<HTMLElement>('.brand-wordmark'), eight = canvas.closest<HTMLElement>('.brand-wordmark__eight');
     const plain = document.createElement('canvas'), plainContext = plain.getContext('2d', { willReadFrequently: true })!;
-    let disposed = false, visible = false, frame = 0, previous = 0, lit = false;
+    const budget = isConstrained();
+    let disposed = false, visible = false, frame = 0, previous = 0, beat = 0, lit = false;
     let draw: ((time: number) => void) | undefined;
     setReady(false);
     /** The light passing through the name crosses the 8 as well, instead of going out between N and X. */
@@ -88,8 +90,10 @@ export function FlowMark() {
       frame = 0;
       if (disposed || !visible || document.hidden || reduced || !draw) return;
       advanceFlow(now);
-      if (now - previous >= 1000 / 24) { previous = now; draw(flowClock.value); lit = true; }
-      compose();
+      const due = now - previous >= 1000 / 24;
+      // phones: the slow current is worked out 12 times a second and the light crosses the 8 at 24, instead of on every frame
+      if (due) { previous = now; if (!budget || beat++ % 2 === 0) { draw(flowClock.value); lit = true; } }
+      if (due || !budget) compose();
       frame = requestAnimationFrame(tick);
     };
     const playback = () => {

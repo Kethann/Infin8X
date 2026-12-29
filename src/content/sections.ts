@@ -127,7 +127,6 @@ export const work = {
   emptyLink: 'View all projects',
   projectLink: 'Look inside',
   liveLink: 'Open live site',
-  touchHint: 'Swipe or tap to explore',
   show: 'Show',
   previous: 'Previous project',
   next: 'Next project',

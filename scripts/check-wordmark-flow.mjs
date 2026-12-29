@@ -2,7 +2,7 @@ import {chromium, firefox, webkit} from 'playwright';
 import assert from 'node:assert/strict';
 const name=process.argv[2]??'chromium';
 const base=process.env.BASE_URL??'http://localhost:5173';
-const browser=await ({chromium,firefox,webkit}[name]).launch(name==='chromium'?{executablePath:'/usr/bin/google-chrome'}:{});
+const browser=await ({chromium,firefox,webkit}[name]).launch(name==='chromium'?{executablePath:process.env.CHROME??'/usr/bin/google-chrome'}:{});
 try {
  for(const width of [320,1440]) {
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'no-preference'});
