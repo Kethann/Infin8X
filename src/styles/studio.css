@@ -426,9 +426,9 @@
   .reel { grid-template-columns: minmax(0, .44fr) minmax(0, 1fr); column-gap: clamp(28px, 3.6vw, 56px); row-gap: 0; align-items: start; }
 }
 /* The split screen: one glass frame. WorkReel.tsx places the tiles and their screenshots each frame; everything here that
-   changes is opacity or transform. Phones: one column, the open project large and the rest slim bands, details below. From 960px: 16:10 with details beside it. */
+   changes is opacity or transform. Phones: a collage of two uneven columns, details below. From 960px: 16:10 with details beside it. */
 .reel__stage { position: relative; min-width: 0; }
-.reel__split { position: relative; overflow: hidden; width: 100%; min-width: 0; border-radius: 20px; aspect-ratio: 5 / 7; max-height: 78svh; contain: layout paint; touch-action: pan-y; }
+.reel__split { position: relative; overflow: hidden; width: 100%; min-width: 0; border-radius: 20px; aspect-ratio: 2 / 3; max-height: 78svh; contain: layout paint; touch-action: pan-y; }
 .reel__slice { position: absolute; left: 0; top: 0; display: block; overflow: hidden; border-radius: 12px; contain: strict; will-change: transform;
   background: #070b14; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .reel__slice-view { position: absolute; inset: 0; display: block; transition: transform .45s var(--ease-out); }
@@ -436,19 +436,18 @@
 /* the desktop shot is the base and never fades; the tablet and phone captures dissolve in over it */
 .reel__slice-view > img { position: absolute; left: 0; top: 0; display: block; max-width: none; transform-origin: 0 0; will-change: transform; user-select: none; }
 .reel__slice-view > img:not([data-shot='desk']) { opacity: 0; transition: opacity .6s ease; }
-.reel__slice[data-fit='tab'] img[data-shot='tab'], .reel__slice[data-fit='mob'] img[data-shot='mob'] { opacity: 1; }
+.is-collage .reel__slice-view > img[data-shot], .reel__slice[data-fit='tab'] img[data-shot='tab'], .reel__slice[data-fit='mob'] img[data-shot='mob'] { opacity: 1; }
 /* shade over the resting tiles, coloured rim on the open one */
 .reel__slice::before, .reel__slice::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
 .reel__slice::before { background: rgba(3,6,14,.4); }
 .reel__slice::after { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 40px -18px var(--c); }
 .reel__split.has-focus .reel__slice:not(.is-open)::before, .reel__slice.is-open::after { opacity: 1; }
 .reel__slice:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-.reel__slice-tag { position: absolute; z-index: 2; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 5px 9px 4px; border-radius: 999px;
-  font: 400 .8125rem/1 var(--font-label); letter-spacing: .1em; text-transform: uppercase; color: #eef2fa;
+.reel__slice-tag { position: absolute; z-index: 2; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 5px 9px; border-radius: 999px; white-space: nowrap;
+  font: 600 .6875rem/1 var(--font-name); letter-spacing: .005em; color: #f4f7fd; opacity: 0; transition: opacity .3s ease;
   background: rgba(6,10,20,.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
-/* phones: names line up down the left edge, centred in their bands */
-.reel__split[data-columns='1'] .reel__slice-tag { left: 10px; bottom: 10px; }
-/* the way in, on the open tile only */
+/* the name and the way in, on the open tile only */
+.reel__slice.is-open .reel__slice-tag { opacity: 1; transition: opacity .5s ease .4s; }
 .reel__slice-go { position: absolute; z-index: 2; right: 10px; bottom: 10px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
   color: #0a0f1c; background: #eef2fa; box-shadow: 0 6px 18px -6px rgba(0,0,0,.7); opacity: 0; transform: scale(.7); transition: opacity .3s ease, transform .5s var(--ease-out); }
 .reel__slice.is-open .reel__slice-go { opacity: 1; transform: none; transition-delay: .35s; }
@@ -488,7 +487,7 @@
   .reel__infos { grid-column: 1; grid-template-rows: minmax(0, 1fr) auto; align-self: stretch; }
   .reel__info { grid-area: 1 / 1; gap: 20px; align-content: center; padding: 20px 0; }
   .reel__nav { grid-area: 2 / 1; margin-top: 0; }
-  .reel__slice-tag { left: 10px; padding: 6px 10px 5px; font-size: .9375rem; letter-spacing: .14em; }
+  .reel__slice-tag { left: 10px; bottom: 10px; padding: 6px 11px; font-size: .8125rem; }
 }
 .work__all { display: flex; justify-content: center; margin-top: clamp(24px, 3vw, 36px); }
 .work__empty { padding: 56px 0; }
@@ -770,7 +769,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .about__ray::after, .about__node { animation: none; }
-  .svc__beam, .reel__slice::before, .reel__slice::after, .reel__slice-view, .reel__slice-view > img, .reel__info, .reel__info.is-current, .field > i { transition: none; }
+  .svc__beam, .reel__slice::before, .reel__slice::after, .reel__slice-view, .reel__slice-tag, .reel__slice-view > img, .reel__info, .reel__info.is-current, .field > i { transition: none; }
 }
 @media (pointer: coarse) { .work__filters button, .skills__filters button, .choice__opt span { min-height: 44px; } }
 @media (forced-colors: active) { .svc, .contact__form, .reel__split { border: 1px solid CanvasText; } }

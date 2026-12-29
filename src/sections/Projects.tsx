@@ -9,7 +9,7 @@ import { AppDock } from '../components/AppDock';
 import { isTouch } from '../lib/env';
 import { useReducedMotion } from '../lib/useReducedMotion';
 
-/** Three columns of tiles from here up, one column of bands on phones; the details move beside the screen at SIDE. */
+/** Three columns of tiles from here up, a two-column collage on phones; the details move beside the screen at SIDE. */
 const WIDE = '(min-width: 600px)', SIDE = '(min-width: 960px)';
 /** How long each project stays open before another one takes over (the swing itself lives in WorkReel.tsx). */
 const TURN_MS = 3400;
@@ -55,6 +55,8 @@ export function Projects() {
     if (!running) return;
     let timer = 0;
     const next = () => {
+      // phones: in order, so the turn follows the progress lines and a swipe
+      if (!wide) { setActive(slug => list[(list.findIndex(p => p.slug === slug) + 1) % list.length].slug); return; }
       let left = bag.current.filter(slug => slug !== activeSlug);
       if (!left.length) left = list.map(p => p.slug).filter(slug => slug !== activeSlug);
       const pick = left[Math.floor(Math.random() * left.length)];
@@ -68,7 +70,7 @@ export function Projects() {
     schedule();
     document.addEventListener('visibilitychange', schedule);
     return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', schedule); };
-  }, [running, list, activeSlug]);
+  }, [running, list, activeSlug, wide]);
   const active = list.find((p) => p.slug === activeSlug) ?? list[0];
   const turn = (by: number) => { const i = list.findIndex((p) => p.slug === active?.slug); focusOn(list[(i + by + list.length) % list.length].slug); };
   // one project is always the big one, also when the visitor's device asks for no motion (it then changes without the swing)
@@ -106,7 +108,7 @@ export function Projects() {
   </div>;
   const stage = active && (
     <div key="stage" className="reel__stage" ref={splitRef}>
-      <WorkReel list={list} columns={wide ? 3 : 1} expanded={expanded} manual={hovered !== null} reduced={reduced} onPick={focusOn} onSwipe={turn} />
+      <WorkReel list={list} collage={!wide} columns={3} expanded={expanded} manual={hovered !== null} reduced={reduced} onPick={focusOn} onSwipe={turn} />
       <p className="reel__hint" aria-hidden="true">{work.touchHint}</p>
     </div>
   );
