@@ -506,3 +506,6 @@
 .work-detail__pager strong { font:650 clamp(1rem,2vw,1.375rem)/1.25 var(--font-name); color:#f0f3fa; overflow-wrap:anywhere; }
 @media(max-width:600px) { .work-detail__pager { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { .work-detail__pager > a { transition:none; } }
+
+/* KA leads with a picture made of background: it fills its frame instead of standing between two bars */
+.work-detail__figure .work-shot img[src*="ka-desktop"] { width: 100%; object-fit: cover; }

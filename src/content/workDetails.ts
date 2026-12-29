@@ -24,7 +24,7 @@ export const workDetails: WorkDetail[] = [
     {title:'The agency',text:'UniCre8 is a digital marketing agency that handles shoots, edits, design and web. The site explains all of it without making anyone dig.'},
     {title:'Exploring the work',text:'Client projects sit in one table. Filter it, and only the kind of work you care about stays.'},
     {title:'Brand and motion',text:'The UC8 logo opens the site with its own short animation, so the brand arrives before the pitch does.'}] },
-  { slug:'ka', name:'KA', type:'Creative portfolio', services:['websites'], cover:'/work/kethan.webp', url:'https://kethan.pages.dev/', hook:'Art on one side, engineering on the other.', summary:'Graphic design, apps and film publicity share one portfolio. It opens on a KA mark lit like crystal, and a panda is there to chat.', sections:[
+  { slug:'ka', name:'KA', type:'Creative portfolio', services:['websites'], cover:'/work/ka-desktop.webp', url:'https://kethan.pages.dev/', hook:'Art on one side, engineering on the other.', summary:'Graphic design, apps and film publicity share one portfolio. It opens on a KA mark lit like crystal, and a panda is there to chat.', sections:[
     {title:'The portfolio',text:'Graphic design, app interfaces and full-stack builds live side by side with film publicity and brand work. One person, one address.'},
     {title:'The introduction',text:'The first thing you see is the KA mark, lit like crystal. It sets the mood for everything after it.'},
     {title:'The panda assistant',text:'A small panda waits in the corner, ready to chat. It has its own project page if you’d like to meet it properly.'}] },
@@ -97,6 +97,11 @@ for (const project of workDetails) {
     { src: `/work/captures/${id === 'kaaya' ? 'kaaya-welcome-doors' : `${id}-detail`}.webp`, label: captions[id][1][0], caption: captions[id][1][1] },
     { src: `/work/captures/${id}-mobile.webp`, label: 'In your hand', caption: 'The same site on a phone. The layout and the menu rearrange themselves to fit.', mobile: true },
   ];
+  // KA leads with the mark on its brighter background, the same picture as on the Work screen (on request)
+  if (id === 'ka') {
+    project.cover = '/work/ka-desktop.webp';
+    project.media[0] = { src: project.cover, label: 'The KA mark', caption: 'Cut like red crystal, over a deep violet and blue sky. Open the live site to watch it move.' };
+  }
   if (motion) {
     project.sections[2] = { title: 'See it move', text: 'Screenshots can only show so much of something that moves. Open the live site to watch it play.' };
   }

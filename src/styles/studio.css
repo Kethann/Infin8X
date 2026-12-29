@@ -435,7 +435,7 @@
 .reel__slice:active .reel__slice-view { transform: scale(1.012); transition-duration: .16s; }
 /* the desktop shot is the base and never fades; the tablet and phone captures dissolve in over it */
 .reel__slice-view > img { position: absolute; left: 0; top: 0; display: block; max-width: none; transform-origin: 0 0; will-change: transform; user-select: none; }
-.reel__slice-view > img:not([data-shot='desk']) { opacity: 0; transition: opacity .6s ease; }
+.reel__slice-view > img:is([data-shot='tab'], [data-shot='mob']) { opacity: 0; transition: opacity .6s ease; }
 .is-collage .reel__slice-view > img[data-shot], .reel__slice[data-fit='tab'] img[data-shot='tab'], .reel__slice[data-fit='mob'] img[data-shot='mob'] { opacity: 1; }
 /* shade over the resting tiles, coloured rim on the open one */
 .reel__slice::before, .reel__slice::after { content: ''; position: absolute; z-index: 1; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
