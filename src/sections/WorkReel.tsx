@@ -7,6 +7,8 @@ import { TransitionLink } from '../components/PageTransition';
 const PAD = 8, GAP = 6;
 /** How much larger the open project's column and row are than the others. */
 const OPEN_COL = 2.6, OPEN_ROW = 2.3;
+/** One column (phones): the open project is a full picture, all the others are equal slim bands. */
+const OPEN_BAND = 3.6;
 /** Spring speeds: the automatic turn swings slowly, a visitor's own choice answers sooner. Critically damped, so never bouncy. */
 const AUTO = 5.6, MANUAL = 8.5;
 /** The pointer has to rest on a tile this long before it opens, so crossing the screen doesn't set everything moving. */
@@ -26,6 +28,7 @@ export function WorkReel({ list, columns, expanded, manual, reduced, onPick, onS
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const rows = Math.max(1, Math.ceil(list.length / columns));
+  const openRow = columns === 1 ? OPEN_BAND : OPEN_ROW;
   const motion = useRef<{ aim: (index: number, speed: number, snap: boolean) => void } | null>(null);
   const intent = useRef(0);
   const pointer = useRef({ x: -1, y: -1, slug: '' });
@@ -90,7 +93,7 @@ export function WorkReel({ list, columns, expanded, manual, reduced, onPick, onS
       width = el.clientWidth; height = el.clientHeight;
       if (!width || !height) return;
       // each screenshot is laid out at the largest size it is shown at, then only ever scaled down
-      const wide = (width - PAD * 2) * (columns < 3 ? 1 : .82), tall = (height - PAD * 2) * .74;
+      const wide = (width - PAD * 2) * (columns === 1 ? 1 : .82), tall = (height - PAD * 2) * (columns === 1 ? openRow / (openRow + rows - 1) : .74);
       tiles.forEach(({ shots }) => shots.forEach((img) => {
         const [iw, ih] = SHOTS[img.dataset.shot as keyof typeof SHOTS];
         const base = img.dataset.shot === 'desk' ? Math.max(wide / iw, tall / ih) : tall / ih * 1.15;
@@ -101,7 +104,7 @@ export function WorkReel({ list, columns, expanded, manual, reduced, onPick, onS
     motion.current = {
       aim(index, w, snap) {
         for (let c = 0; c < columns; c++) goal[c] = index >= 0 && c === index % columns ? OPEN_COL : 1;
-        for (let r = 0; r < rows; r++) goal[columns + r] = index >= 0 && r === Math.floor(index / columns) ? OPEN_ROW : 1;
+        for (let r = 0; r < rows; r++) goal[columns + r] = index >= 0 && r === Math.floor(index / columns) ? openRow : 1;
         omega = w;
         if (width) choose();
         if (snap || first) { first = false; cancelAnimationFrame(raf); raf = 0; value.set(goal); speed.fill(0); if (width) draw(); return; }
@@ -114,7 +117,7 @@ export function WorkReel({ list, columns, expanded, manual, reduced, onPick, onS
     // decoded ahead of time: the first turns would otherwise wait for the pictures
     tiles.forEach(({ shots }) => shots.forEach((img) => { img.decode?.().catch(() => {}); }));
     return () => { cancelAnimationFrame(raf); observer.disconnect(); motion.current = null; };
-  }, [list, columns, rows]);
+  }, [list, columns, rows, openRow]);
 
   useLayoutEffect(() => {
     motion.current?.aim(list.findIndex((p) => p.slug === expanded), manual ? MANUAL : AUTO, reduced);
@@ -149,7 +152,7 @@ export function WorkReel({ list, columns, expanded, manual, reduced, onPick, onS
   const onLeave = () => { window.clearTimeout(intent.current); pointer.current.slug = ''; };
 
   return (
-    <div ref={frame} className={`reel__split${expanded ? ' has-focus' : ''}`} onPointerLeave={onLeave} onPointerDown={onDown} onPointerUp={onUp}>
+    <div ref={frame} data-columns={columns} className={`reel__split${expanded ? ' has-focus' : ''}`} onPointerLeave={onLeave} onPointerDown={onDown} onPointerUp={onUp}>
       {list.map((p) => (
         <TransitionLink key={p.slug} to={`/work/${p.slug}`} aria-label={`${p.title}: view project`} draggable={false}
           className={`reel__slice${p.slug === expanded ? ' is-open' : ''}`} style={{ '--c': accentVar(p.accent) } as CSSProperties}

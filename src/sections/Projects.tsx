@@ -9,7 +9,7 @@ import { AppDock } from '../components/AppDock';
 import { isTouch } from '../lib/env';
 import { useReducedMotion } from '../lib/useReducedMotion';
 
-/** Three columns of tiles from here up, two on phones; the details move beside the screen at SIDE. */
+/** Three columns of tiles from here up, one column of bands on phones; the details move beside the screen at SIDE. */
 const WIDE = '(min-width: 600px)', SIDE = '(min-width: 960px)';
 /** How long each project stays open before another one takes over (the swing itself lives in WorkReel.tsx). */
 const TURN_MS = 3400;
@@ -71,7 +71,8 @@ export function Projects() {
   }, [running, list, activeSlug]);
   const active = list.find((p) => p.slug === activeSlug) ?? list[0];
   const turn = (by: number) => { const i = list.findIndex((p) => p.slug === active?.slug); focusOn(list[(i + by + list.length) % list.length].slug); };
-  const expanded = hovered ?? (reduced ? null : active?.slug);
+  // one project is always the big one, also when the visitor's device asks for no motion (it then changes without the swing)
+  const expanded = hovered ?? active?.slug ?? null;
 
   /* every project's details share one place and dissolve into each other; only the current one can be reached */
   const infos = active && <div key="infos" className="reel__infos" onPointerEnter={(e) => { if (e.pointerType !== 'touch') focusOn(active.slug); }}
@@ -105,7 +106,7 @@ export function Projects() {
   </div>;
   const stage = active && (
     <div key="stage" className="reel__stage" ref={splitRef}>
-      <WorkReel list={list} columns={wide ? 3 : 2} expanded={expanded} manual={hovered !== null} reduced={reduced} onPick={focusOn} onSwipe={turn} />
+      <WorkReel list={list} columns={wide ? 3 : 1} expanded={expanded} manual={hovered !== null} reduced={reduced} onPick={focusOn} onSwipe={turn} />
       <p className="reel__hint" aria-hidden="true">{work.touchHint}</p>
     </div>
   );
