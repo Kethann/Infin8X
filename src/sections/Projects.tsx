@@ -79,16 +79,6 @@ export function Projects() {
   /* every project's details share one place and dissolve into each other; only the current one can be reached */
   const infos = active && <div key="infos" className="reel__infos" onPointerEnter={(e) => { if (e.pointerType !== 'touch') focusOn(active.slug); }}
     onFocus={(e) => { if (e.target.matches(':focus-visible')) focusOn(active.slug); }}>
-    {/* phones go without the lines and arrows (on request): a tap or a sideways swipe turns to another project */}
-    {wide && list.length > 1 && <div className="reel__nav">
-      {/* one line per project; the current one fills while it is open */}
-      <div className="reel__steps" data-run={running || undefined} style={{ '--turn': `${TURN_MS}ms` } as CSSProperties}>
-        {list.map((p) => <button key={p.slug} type="button" aria-label={`${work.show} ${p.name}`} aria-current={p.slug === active.slug || undefined}
-          style={{ '--c': accentVar(p.accent) } as CSSProperties} onClick={() => focusOn(p.slug)}><i /></button>)}
-      </div>
-      <button type="button" className="reel__turn" aria-label={work.previous} onClick={() => turn(-1)}><Icon name="down" size={18} /></button>
-      <button type="button" className="reel__turn" aria-label={work.next} onClick={() => turn(1)}><Icon name="down" size={18} /></button>
-    </div>}
     {list.map((p) => (
       <div key={p.slug} className={`reel__info${p.slug === active.slug ? ' is-current' : ''}`} aria-hidden={p.slug !== active.slug}
         style={{ '--c': accentVar(p.accent) } as CSSProperties}>
