@@ -59,4 +59,16 @@ export const apps: AppProject[] = [
       { src: '/apps/harvey-bond-new-order.webp', alt: 'A new bed order, with a 3D view of its parts. Sample data.' },
       { src: '/apps/harvey-bond-blueprint.webp', alt: 'The cutting blueprint and waste report. Sample data.' },
     ] },
+  { id: 'ledger', name: 'Ledger', logo: '/apps/ledger.webp',
+    description: 'A web app that replaces the handwritten accounts book. It keeps every customer’s dues, payments and interest in one place, on a phone or a laptop.',
+    details: [
+      { label: 'Interest, worked out', text: 'Simple or compound, by the day, month or year. One rate for everyone, or a customer’s own.' },
+      { label: 'Nothing gets lost', text: 'Entries are never deleted. A mistake is corrected with a new entry, so the full history stays.' },
+      { label: 'In your language', text: 'Switch the whole app to Telugu, Hindi, Tamil and more from one menu.' },
+    ],
+    screenshots: [
+      { src: '/apps/ledger-dashboard.webp', alt: 'The dashboard: what’s owed, what’s been paid and today’s entries. Sample data.' },
+      { src: '/apps/ledger-interest.webp', alt: 'Setting the interest rate, with what it means per day, month and year. Sample data.' },
+      { src: '/apps/ledger-telugu.webp', alt: 'The same dashboard in Telugu. Sample data.' },
+    ] },
 ];

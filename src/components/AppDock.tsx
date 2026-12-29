@@ -13,7 +13,7 @@ export function AppDock() {
     if (!node) return;
     const observer = new ResizeObserver(([entry]) => {
       const space = (entry.contentRect.width - 24) / Math.max(apps.length, 1);
-      setDensity(space < 110 ? 'icons' : space < 200 ? 'compact' : space < 320 ? 'cosy' : 'roomy');
+      setDensity(space < 92 ? 'icons' : space < 200 ? 'compact' : space < 320 ? 'cosy' : 'roomy');
     });
     observer.observe(node);
     return () => observer.disconnect();

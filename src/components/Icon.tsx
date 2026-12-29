@@ -11,6 +11,14 @@ const paths: Record<string, string> = {
   ai: 'M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M5.3 18.7l2.8-2.8M15.9 8.1l2.8-2.8M12 9a3 3 0 110 6 3 3 0 010-6z',
   motion: 'M4 12c2.5-6 5.5-6 8 0s5.5 6 8 0M4 6.5h3M17 17.5h3',
   arrow: 'M7 17L17 7M9 7h8v8',
+  // "go inside": a long shaft and a head whose wings curve into it
+  enter: 'M3.75 12h15.5M13 5.25c.55 3.75 2.85 6.2 6.75 6.75-3.9.55-6.2 3-6.75 6.75',
+  // what kind of project it is (Work on home): a cup, a layout, a megaphone, a pen nib, a camera
+  'kind-cafe': 'M4.5 9.5h12v5a5 5 0 01-5 5h-2a5 5 0 01-5-5zM16.5 11h1.25a2.5 2.5 0 010 5h-1.5M8.25 3.5c-1 1.2 1 2 0 3.2M12.25 3.5c-1 1.2 1 2 0 3.2',
+  'kind-agency': 'M4 4.5h16v15H4zM4 9.5h16M10 9.5v10',
+  'kind-marketing': 'M4 10v4a1 1 0 001 1h2.5L17 19.5v-15L7.5 9H5a1 1 0 00-1 1zM7.5 15l1.25 4.75h2.5L10 16.2M20 9.75c.9 1.4.9 3.1 0 4.5',
+  'kind-creative': 'M12 3l5.25 7-2.5 8.5h-5.5L6.75 10zM12 3v7M12 10a1.6 1.6 0 100 3.2 1.6 1.6 0 000-3.2zM9 21.25h6',
+  'kind-photo': 'M4.5 7.5H8l1.5-2.75h5L16 7.5h3.5a1 1 0 011 1v9.5a1 1 0 01-1 1h-15a1 1 0 01-1-1V8.5a1 1 0 011-1zM12 9.75a3.4 3.4 0 100 6.8 3.4 3.4 0 000-6.8z',
   down: 'M12 5v14M6 13l6 6 6-6',
   up: 'M12 19V5M6 11l6-6 6 6',
   db: 'M12 3.5c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3zM4 6.5v11c0 1.7 3.6 3 8 3s8-1.3 8-3v-11M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',

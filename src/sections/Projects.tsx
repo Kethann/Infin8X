@@ -83,14 +83,14 @@ export function Projects() {
       <div key={p.slug} className={`reel__info${p.slug === active.slug ? ' is-current' : ''}`} aria-hidden={p.slug !== active.slug}
         style={{ '--c': accentVar(p.accent) } as CSSProperties}>
         <div className="reel__head">
-          <p className="reel__cat"><i aria-hidden="true" />{p.discipline}</p>
+          <p className="reel__cat"><Icon name={`kind-${p.kind}`} size={17} />{p.discipline}</p>
           <h3 className="reel__title">{p.name}</h3>
         </div>
         <div className="reel__body">
           <p className="reel__hook">{p.hook}</p>
           <p className="reel__summary">{p.summary}</p>
           <div className="reel__ctas">
-            <TransitionLink to={`/work/${p.slug}`} className="pill" aria-label={`${work.projectLink}: ${p.name}`}>{work.projectLink}<span className="pill__chip" aria-hidden="true"><Icon name="arrow" size={16} /></span></TransitionLink>
+            <TransitionLink to={`/work/${p.slug}`} className="pill" aria-label={`${work.projectLink}: ${p.name}`}>{work.projectLink}<span className="pill__chip" aria-hidden="true"><Icon name="enter" size={17} /></span></TransitionLink>
             {p.url && <a href={p.url} className="pill pill--quiet" target="_blank" rel="noopener noreferrer" aria-label={`${work.liveLink}: ${p.name} (opens in a new tab)`}><Icon name="globe" size={17} />{work.liveLink}</a>}
           </div>
         </div>

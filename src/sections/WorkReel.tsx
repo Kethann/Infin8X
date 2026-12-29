@@ -195,7 +195,7 @@ export function WorkReel({ list, collage, columns, expanded, manual, reduced, on
             {p.coverMobile && (!kept || kept === 'mob') && <img data-shot="mob" loading="lazy" src={p.coverMobile} alt="" decoding="async" draggable={false} />}
           </span>
           <span className="reel__slice-tag">{p.name}</span>
-          <span className="reel__slice-go" aria-hidden="true"><Icon name="arrow" size={17} /></span>
+          <span className="reel__slice-go" aria-hidden="true"><Icon name="enter" size={19} /></span>
         </TransitionLink>;
       })}
     </div>
